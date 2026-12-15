@@ -104,5 +104,38 @@
     "pageviews": 23
    }
   ]
+ },
+ {
+  "fecha": "2026-12-15",
+  "dias": 7,
+  "visitantes": 141,
+  "paginas": 243,
+  "top": [
+   {
+    "requestPath": "Others",
+    "visitors": 95,
+    "pageviews": 126
+   },
+   {
+    "requestPath": "/",
+    "visitors": 32,
+    "pageviews": 41
+   },
+   {
+    "requestPath": "/bibliotecas/madrid/abiertas-fin-de-semana",
+    "visitors": 7,
+    "pageviews": 9
+   },
+   {
+    "requestPath": "/bibliotecas/examenes",
+    "visitors": 6,
+    "pageviews": 6
+   },
+   {
+    "requestPath": "/bibliotecas/barcelona",
+    "visitors": 5,
+    "pageviews": 7
+   }
+  ]
  }
 ]
