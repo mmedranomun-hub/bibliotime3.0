@@ -1431,6 +1431,14 @@ function tituloBiblioteca(b) {
   // «Nombre, Localidad» (o solo el nombre si ya la nombra; la sede en vez de la localidad si hace falta distinguir).
   const base = (n, c) => (sede ? `${n}, ${sede}` : nombraLoc(n, b.c) || nombraLoc(n, c) ? n : `${n}, ${c}`);
   const cand = [];
+  // Con horario verificado, el título promete lo que la ficha da y la web oficial no: el horario de HOY y si abre en
+  // fin de semana. Search Console (15-12-2026): las fichas salen en posición 5-9 por su nombre con CTR ≈ 0 % porque
+  // «: horario y dirección» no se distingue del resultado oficial.
+  if (verificado(b)) {
+    const finde = abreDomingo(b) ? "abre en domingo" : (b.h.inv.S || []).length ? "abre en sábado" : "";
+    const promesas = [finde && `horario hoy, ${finde}`, "horario hoy y si está abierta", "¿abierta hoy? Horario", "horario de hoy"].filter(Boolean);
+    for (const c of locs) for (const n of formas) for (const x of promesas) cand.push(`${base(n, c)}: ${x}`);
+  }
   for (const c of locs) for (const n of formas) cand.push(`${base(n, c)}: horario y dirección${MARCA}`, `${base(n, c)}: horario y dirección`, `${base(n, c)}: horario${MARCA}`, `${base(n, c)}: horario`);
   for (const c of locs) for (const n of formas) cand.push(base(n, c) + MARCA, base(n, c));
   // Último recurso: la forma más corta, cortada por palabra con «…».

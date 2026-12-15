@@ -140,7 +140,7 @@ async function probarMapa(nav, url, bloquear) {
   const marca = "C:/Users/pc/bibliomapa-herramientas/ultimo-indexnow.txt";
   const ultimo = fs.existsSync(marca) ? fs.readFileSync(marca, "utf8").trim() : "2026-11-15";
   const fechas = [...new Set([...fs.readFileSync(path.join(RAIZ, "sitemap.xml"), "utf8").matchAll(/<lastmod>(\d{4}-\d{2}-\d{2})/g)].map((m) => m[1]))]
-    .filter((f) => f > ultimo).sort();
+    .filter((f) => f >= ultimo).sort(); // «>=»: si hoy se publica dos veces, el segundo aviso incluye lo nuevo de hoy
   let avisadoHasta = ultimo;
   for (const f of fechas) {
     try {
