@@ -77,6 +77,16 @@ async function probarMapa(nav, url, bloquear) {
     try { sh(`git merge --no-edit ${rama}`, { timeout: 120000 }); }
     catch (e) { try { sh("git merge --abort"); } catch (_) {} termina(1, `conflicto al juntar ${rama}: hace falta una persona`); }
   }
+  // Las páginas de exámenes, «abiertas hoy»… dependen de la fecha: se regeneran cada día. Si no, al caducar una
+  // apertura extraordinaria el comprobador falla y la publicación se para (pasó del 1 al 15-12-2026).
+  try {
+    sh("node scripts/generar_paginas_seo.js", { timeout: 600000 });
+    if (sh("git status --porcelain --untracked-files=all -- bibliotecas estudiar sitemap.xml llms.txt 404.html index.html")) {
+      sh("git add -A -- bibliotecas estudiar sitemap.xml llms.txt 404.html index.html");
+      sh('git commit -q -m "Páginas regeneradas con la fecha de hoy"');
+      apunta("Páginas regeneradas (había cambios por la fecha)");
+    }
+  } catch (e) { termina(1, "el generador de páginas falla: " + String(e.stderr || e.message).slice(0, 200)); }
   const ahora = sh("git rev-parse HEAD");
   const publicado = sh("git rev-parse repo3/main");
   const nuevos = sh(`git rev-list --count ${publicado}..HEAD`);
