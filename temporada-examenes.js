@@ -281,5 +281,34 @@ window.TEMPORADA_EXAMENES = [
     horario: "todos los días, también sábados y domingos, de 9:00 a 1:00 de la madrugada",
     nota: "Fines de semana se entra desde el exterior por la rampa. Del 20 de enero vuelve a 9:00-20:30; cerrada el 29 ene (festividad de la UAM).",
     f: "https://biblioagenda.uam.es/hours", fv: "2026-11-15"
+  },
+  // UCM: noticia de la Facultad de Farmacia (1-12-2026) sobre la Biblioteca María Zambrano (no está en el mapa: bib null).
+  // Las aperturas de 24 h de dic (7, 9, 14, 16) quedan fuera de este periodo; aquí solo enero.
+  {
+    ciudad: "Madrid", provincia: "Madrid",
+    espacio: "Biblioteca María Zambrano · Universidad Complutense, apertura de enero",
+    bib: null,
+    desde: "2027-01-02", hasta: "2027-01-24",
+    horario: "7 a 21 ene de 9:00 a 1:00 y abierta 24 horas los días 11, 13, 18 y 20 ene; 2-5 y 22-24 ene de 9:00 a 21:00; cerrada 1 y 6 ene",
+    nota: "La Biblioteca de Geografía e Historia abre el 9 y 10 de enero de 9:00 a 21:00.",
+    f: "https://farmacia.ucm.es/noticias/apertura-extraordinaria-biblioteca-maria-zambrano", fv: "2026-12-15"
+  },
+  // UC3M: «Horarios especiales en diciembre y enero» (aquibiblioteca.uc3m.es, 25-11-2026). Colmenarejo se deja fuera: la
+  // fuente y la página de Infraestructuras discrepan en sus fechas de diciembre. Sin 24 h.
+  {
+    ciudad: "Getafe", provincia: "Madrid",
+    espacio: "Biblioteca de Humanidades, Comunicación y Documentación · UC3M (Getafe), apertura de enero",
+    bib: null,
+    desde: "2027-01-07", hasta: "2027-01-24",
+    horario: "7-10 y 16-17 ene de 9:00 a 21:00; 23-24 ene de 9:00 a 15:00; cerrada del 23 dic al 6 ene; el 25 ene vuelve el horario habitual",
+    f: "https://aquibiblioteca.uc3m.es/2026/11/25/horarios-especiales-en-diciembre-y-enero/", fv: "2026-12-15"
+  },
+  {
+    ciudad: "Leganés", provincia: "Madrid",
+    espacio: "Biblioteca de la Escuela Politécnica Superior · UC3M (Leganés), apertura de enero",
+    bib: null,
+    desde: "2027-01-07", hasta: "2027-01-24",
+    horario: "7-10 y 16-17 ene de 9:00 a 21:00; 23-24 ene de 9:00 a 15:00; cerrada del 23 dic al 6 ene; el 25 ene vuelve el horario habitual",
+    f: "https://aquibiblioteca.uc3m.es/2026/11/25/horarios-especiales-en-diciembre-y-enero/", fv: "2026-12-15"
   }
 ];
