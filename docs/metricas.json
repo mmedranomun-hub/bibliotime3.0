@@ -1,5 +1,5 @@
 {
-  "fecha": "2026-12-22 11:11",
+  "fecha": "2026-12-22 11:20",
   "pruebas": {
     "mapa con clústeres (markercluster cargado)": true,
     "arranca: datos y vistas": true,
@@ -103,13 +103,13 @@
     "fichas.json pesa como mucho 15 KB gzip (si no, pasar al formato {prov:{índice:slug}})": true
   },
   "errores_js": [],
-  "carga_ms_cpu4x": 1115,
+  "carga_ms_cpu4x": 1220,
   "carga_ms_cpu4x_min_max": [
-    1022,
-    1228
+    1170,
+    1399
   ],
-  "primera_pintura_ms_cpu4x": 264,
-  "todas_las_chinchetas_ms_cpu4x": 1162,
+  "primera_pintura_ms_cpu4x": 348,
+  "todas_las_chinchetas_ms_cpu4x": 1266,
   "markercluster": {
     "cargado": true,
     "agrupa": true,
@@ -119,12 +119,12 @@
   },
   "datos": {
     "bibliotecas": 2624,
-    "con_horario_verificado": 1007,
+    "con_horario_verificado": 1013,
     "provincias_con_horario": 51,
     "provincias_total": 51
   },
   "seo": {
-    "paginas": 1522,
+    "paginas": 1528,
     "sitemap": true
   },
   "peso": {
@@ -137,13 +137,13 @@
       "kb_gzip": 93.8
     },
     "bibliotecas-espana.js": {
-      "kb": 1104.1,
-      "kb_gzip": 252.7
+      "kb": 1108.9,
+      "kb_gzip": 254.3
     },
     "fichas.json": {
-      "kb": 63.8,
+      "kb": 64.1,
       "kb_gzip": 13.0,
-      "bytes": 65338,
+      "bytes": 65603,
       "tope_kb_gzip": 15
     }
   },
