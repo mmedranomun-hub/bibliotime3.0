@@ -908,7 +908,7 @@ else {
       ["/bibliotecas/madrid/alcorcn/abiertas-domingos/", "¿Buscabas Alcorcón[/bibliotecas/madrid/alcorcon/]?"],
       // Páginas de toda España en /bibliotecas/<algo>/ (y, fuera de /bibliotecas/, solo iguales).
       ["/bibliotecas/abiertas-domingos/", "¿Buscabas bibliotecas abiertas el domingo en España[/bibliotecas/abiertas-domingo/]?"],
-      ["/bibliotecas/horario/", "¿Buscabas bibliotecas por horario en España[/bibliotecas/horarios/]?"],
+      ["/bibliotecas/horario/", "¿Buscabas horario de bibliotecas en España[/bibliotecas/horarios/]?"],
       ["/abiertas-hoy/", "¿Buscabas bibliotecas abiertas hoy en España[/bibliotecas/abiertas-hoy/]?"], ["/abiertas-domingos/", ""],
       ["/navarra/pamplna/", "¿Buscabas Navarra[/bibliotecas/navarra/]?"],
       // Fichas mal escritas: slugs-404 no las lleva (pesarían ~33 KB), así que caen a la provincia; nunca a una
