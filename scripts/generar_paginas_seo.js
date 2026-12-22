@@ -36,6 +36,9 @@ const path = require("path");
 const RAIZ = path.resolve(__dirname, "..");
 const DOMINIO = "https://bibliomapa.es";
 const HOY = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }); // día de España, no UTC (las h.fv son de España)
+// Patrocinios («Destacado · Patrocinado»): scripts/patrocinios.json, solo con acuerdo firmado (ver docs/CRECIMIENTO.md §6).
+const PATRO = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "patrocinios.json"), "utf8")); } catch (e) { return { contacto: "", patrocinios: [] }; } })();
+const patrociniosDe = (ruta) => (PATRO.patrocinios || []).filter((x) => x.nombre && x.url && (x.desde || "") <= HOY && HOY <= (x.hasta || "9999") && (x.rutas || []).some((r) => ruta.startsWith(r)));
 
 // ---------- Datos ----------
 // Navarra: se lee app.js como TEXTO y se evalúa solo el bloque de datos (desde `function h(hh,mm)` hasta el cierre del
@@ -336,7 +339,7 @@ ${head || ""}</head>
 <h1>${h1}</h1>
 ${trasH1 || ""}<p class="intro">${intro}</p>
 ${cta || `<a class="cta" href="/">📍 ¿Cuál está abierta ahora cerca de ti? Abrir el mapa</a>`}
-${cuerpo}
+${(noindex ? [] : patrociniosDe(ruta)).map((x) => `<aside class="patro" aria-label="Patrocinado"><span class="patro-et">Destacado · Patrocinado</span><a href="${esc(x.url)}" rel="sponsored noopener" target="_blank"><strong>${esc(x.nombre)}</strong>${x.texto ? ` — ${esc(x.texto)}` : ""}</a></aside>\n`).join("")}${cuerpo}
 <section class="app-pitch">
   <h2>Estudia con Bibliomapa</h2>
   <ul>
@@ -2871,6 +2874,48 @@ ${GUIAS.map((g) => `- [${cifras(g.h1)}](${DOMINIO}${hub}${g.slug}/): ${cifras(g.
 - [Abrir Bibliomapa](${DOMINIO}/): gratis, en el navegador, instalable en Android
 - [Privacidad](${DOMINIO}/privacidad.html)
 `);
+}
+
+// ---------- /anunciate/: para academias, salas de estudio privadas y negocios de estudiantes (CRECIMIENTO.md §6, peldaño 2) ----------
+// Solo se genera si scripts/patrocinios.json tiene «contacto». Las cifras salen de los informes reales (docs/trafico, docs/seo),
+// con su fecha y su fuente; si falta un informe, esa cifra no se pone. Precios: «a consultar» hasta que Marcos los fije.
+if (PATRO.contacto) {
+  const ruta = "/anunciate/", url = DOMINIO + ruta;
+  let trafico = null, gsc = null;
+  try { const h = JSON.parse(fs.readFileSync(path.join(RAIZ, "docs", "trafico", "historico.json"), "utf8")); trafico = h.filter((x) => x.dias >= 28).pop() || null; } catch (e) {}
+  try {
+    const dir = path.join(RAIZ, "docs", "seo"), f = fs.readdirSync(dir).filter((x) => /^\d{4}-\d{2}-\d{2}\.md$/.test(x)).sort().pop();
+    const t = f ? fs.readFileSync(path.join(dir, f), "utf8") : "";
+    const imp = t.match(/([\d.]+) impresiones/), idx = t.match(/\*\*Indexación:\*\* ([\d.]+) indexadas/);
+    if (imp || idx) gsc = { fecha: f.slice(0, 10), imp: imp && imp[1], idx: idx && idx[1] };
+  } catch (e) {}
+  const fechaES = (f) => f.split("-").reverse().join("/");
+  const cifrasA = [
+    trafico && `<li><strong>${trafico.visitantes.toLocaleString("es-ES")} visitantes y ${trafico.paginas.toLocaleString("es-ES")} páginas vistas</strong> en los ${trafico.dias} días anteriores al ${fechaES(trafico.fecha)} (Vercel Web Analytics).</li>`,
+    gsc && gsc.imp && `<li><strong>${gsc.imp} apariciones en Google</strong> en 28 días (Google Search Console, informe del ${fechaES(gsc.fecha)}).</li>`,
+    gsc && gsc.idx && `<li><strong>${gsc.idx} páginas indexadas</strong> en Google: ciudades, bibliotecas, horarios y guías para estudiar.</li>`,
+    `<li><strong>${todas.length.toLocaleString("es-ES")} bibliotecas de ${provincias.length} provincias</strong>; quien entra está buscando dónde estudiar hoy.</li>`,
+  ].filter(Boolean).join("");
+  escribe(ruta, pagina({
+    ruta, titulo: "Anúnciate en Bibliomapa: llega a estudiantes y opositores | Bibliomapa",
+    descripcion: "Academias de oposiciones y MIR, salas de estudio y negocios para estudiantes: aparece destacado en las páginas de tu ciudad que leen quienes buscan dónde estudiar.",
+    h1: "Anúnciate en Bibliomapa", migasId: url + "#migas",
+    intro: "Bibliomapa es donde estudiantes, universitarios y opositores de España miran qué biblioteca o sala de estudio está abierta hoy. Si tienes una academia, una sala de estudio o un negocio para estudiantes, puedes aparecer destacado justo ahí, en tu ciudad.",
+    cta: `<a class="cta" href="mailto:${esc(PATRO.contacto)}?subject=${encodeURIComponent("Anunciarme en Bibliomapa")}">✉️ Escríbenos: ${esc(PATRO.contacto)}</a>`,
+    cuerpo: `<section class="ficha"><h2>Audiencia (datos reales)</h2><ul>${cifrasA}</ul></section>
+<section class="ficha"><h2>Qué ofrecemos</h2><ul>
+<li><strong>Ficha destacada en tu ciudad</strong>: tu academia o sala, arriba en las páginas de bibliotecas de tu provincia o localidad (horarios, abiertas hoy, fines de semana, exámenes), marcada como «Patrocinado».</li>
+<li><strong>Temporada de exámenes</strong>: presencia en las páginas de exámenes y bibliotecas 24 horas de tu ciudad, las más visitadas en diciembre-enero y mayo-junio.</li>
+<li><strong>Guía de opositores y MIR</strong>: mención en la guía «Dónde y cómo estudiar oposiciones o el MIR».</li></ul></section>
+<section class="ficha"><h2>Condiciones</h2><ul>
+<li>Todo lo patrocinado va <strong>marcado como «Patrocinado»</strong> y con enlace <code>rel="sponsored"</code>.</li>
+<li>Nunca dentro del mapa ni del modo estudio, sin cookies de terceros ni seguimiento de usuarios.</li>
+<li>Solo negocios útiles para quien estudia. Precio por ciudad y mes: a consultar.</li></ul></section>`,
+    ld: { "@context": "https://schema.org", "@graph": [{ "@type": "WebPage", "@id": url + "#pagina", url, name: "Anúnciate en Bibliomapa", inLanguage: "es-ES",
+      isPartOf: { "@id": DOMINIO + "/#web" }, breadcrumb: { "@id": url + "#migas" } }] },
+    migas: [["Bibliomapa", "/"], ["Anúnciate", ruta]],
+  }));
+  urls.push([ruta, "0.5", HOY]);
 }
 
 vuelcaPaginas();
