@@ -2722,6 +2722,8 @@ function computeBestStreak(){
 }
 function renderRecords(){
   var el=$("recordsGrid"); if(!el)return;
+  // 🧊 3/3: insignia de racha protegida junto al título (solo con el máximo; con menos no sale, nunca «te faltan»)
+  var rh=$("recHielo");if(rh)rh.classList.toggle("hidden",(DATA.streakFreezes||0)<3);
   if(!DATA.sessions.length){el.innerHTML='<div class="empty-note" style="grid-column:1/-1">Termina tu primera sesión para empezar a ganar récords</div>';return;}
   var maxMin=0,bestBib="—",totalMin=0,nb=bibsExploradas();
   DATA.sessions.forEach(function(s){totalMin+=s.min;if(s.min>maxMin){maxMin=s.min;bestBib=cortoNombre(s.bib||"—");}});

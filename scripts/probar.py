@@ -1268,6 +1268,29 @@ PRUEBAS = [
         if(document.querySelector('#modalRoot .rs-huecos').getAttribute('aria-label')!=='2 de 3 congeladores')return 'con 2 cambia el aria-label';
         return true;
       }finally{clearTimeout(abrirRacha.t);k.forEach(x=>DATA[x]=o[x]);closeModal();}"""),
+    ("en el Perfil, con 3 de 3 🧊 sale junto a «Tus récords» la insignia «🧊 3/3 · racha protegida» (--ok-tx, --fs-xs, 700, fondo --acento-tenue, --r-pill, ≥ 44 px táctiles, aria-label) que abre abrirRacha('hielo') con los congeladores resaltados; con 2 no sale", """
+      await cargarExtra();
+      var k=['streakFreezes'],o={};k.forEach(x=>o[x]=DATA[x]);
+      try{
+        closeModal();DATA.streakFreezes=3;goView('profile');renderRecords();
+        var b=$('recHielo'),p=b&&b.querySelector('span');
+        if(!b||b.classList.contains('hidden')||!b.offsetParent)return 'con 3 no sale';
+        if(b.tagName!=='BUTTON'||!/3 de 3 congeladores/.test(b.getAttribute('aria-label')||''))return 'no es botón accesible';
+        if(p.textContent!=='🧊 3/3 · racha protegida')return 'texto: '+p.textContent;
+        if(!b.closest('.section-title')||!/Tus récords/.test(b.closest('.section-title').textContent))return 'no va junto a «Tus récords»';
+        var t=document.createElement('i');t.style.color='var(--ok-tx)';t.style.fontSize='var(--fs-xs)';t.style.background='var(--acento-tenue)';document.body.appendChild(t);var ct=getComputedStyle(t),col=ct.color,fs=ct.fontSize,bg=ct.backgroundColor;t.remove();
+        var e=getComputedStyle(p);
+        if(e.color!==col||e.fontSize!==fs||e.fontWeight!=='700'||e.backgroundColor!==bg)return 'estilo: '+[e.color,e.fontSize,e.fontWeight,e.backgroundColor];
+        if(parseFloat(e.borderTopLeftRadius)<99)return 'no es píldora';
+        var r=b.getBoundingClientRect();if(r.height<44)return 'área táctil '+r.height;
+        if(document.documentElement.scrollWidth>innerWidth)return 'desborda en horizontal';
+        b.click();
+        var h=document.querySelector('#modalRoot .racha-stats .rs-hielo');
+        if(!h||!h.classList.contains('rs-foco'))return 'no abre la racha con los 🧊 resaltados';
+        closeModal();DATA.streakFreezes=2;renderRecords();
+        if(!$('recHielo').classList.contains('hidden'))return 'con 2 también sale';
+        return true;
+      }finally{clearTimeout(abrirRacha.t);k.forEach(x=>DATA[x]=o[x]);closeModal();renderRecords();}"""),
     ("tras el 🧊 del cofre, tocar su insignia «🧊 N» abre la racha y el hueco recién llenado (el último i.lleno) rebota una vez con svRebote; desde «🧊 ✓» o la pastilla, quieto; con reducir movimiento, sin animación", """
       await cargarExtra();
       var k=['streakFreezes'],o={};k.forEach(x=>o[x]=DATA[x]);
