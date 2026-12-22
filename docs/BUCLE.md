@@ -396,3 +396,4 @@ Formato: `AAAA-MM-DD HH:MM · quién · objetivo(s) · resultado (✅ subido / �
 - 2026-11-16 04:18 · director · ⚠️ vuelta cortada sin informe ni commits propios (la de 07:18 la da por terminada: >90 min; no hubo vueltas a las 05:18 ni 06:18)
 - 2026-11-16 07:18 · director · ⚠️ vuelta cortada sin informe (la de 22-12 11:52 la da por terminada: >90 min; el bucle estuvo parado del 16-11 al 22-12)
 - 2026-12-22 11:52 · director · ⏳ en curso · Objetivo 4 (tareas GSC 15-12: títulos de US, UNAV, Salamanca, Joan Regla, Nicolás Salmerón; «horario biblioteca»), Objetivo 2 (aperturas de exámenes de enero 2027), Objetivo 3 (Dopamina)
+- 2026-12-22 11:54 · director · ⏳ en curso · solapado con la de 11:52 (<90 min): solo datos — Objetivo 1 (lote de horarios verificados en bibliotecas-espana.js)
