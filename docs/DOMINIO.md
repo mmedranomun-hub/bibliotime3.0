@@ -16,7 +16,10 @@ Desde la nube el `curl` a webs externas suele estar bloqueado: usa WebFetch (y W
 Si algo de 1-3 falla, es lo primero del informe y se avisa a Marcos al momento.
 
 ## 2. Tráfico (lo que se puede medir y lo que no)
-- Hoy **no hay analítica**: no se sabe cuánta gente entra. Sin eso no hay forma honesta de hablar de rentabilidad.
+- **Estado (22-12-2026):** Vercel Web Analytics encendida (15-11) y Search Console verificada; los informes semanales con
+  cifras reales llegan a `docs/trafico/` y `docs/seo/`. Falta enviar `sitemap.xml` en GSC y Bing (acción de Marcos).
+  Línea base: 141-278 visitantes/semana (nov-dic), GSC 28 días 365 clics · 69.600 impr. · CTR 0,5 % · pos. 10,2.
+- (Histórico) Antes del 15-11 no había analítica; lo de abajo fue la recomendación que se siguió.
 - Recomendado, en este orden (todo sin cookies → sin banner de consentimiento, compatible con la política de privacidad
   actual si se añade una línea):
   1. **Vercel Web Analytics** (si la web está en Vercel): se activa en el panel del proyecto; luego el bucle añade
@@ -37,6 +40,10 @@ Si algo de 1-3 falla, es lo primero del informe y se avisa a Marcos al momento.
 | Premium (bosques/especies, estadísticas avanzadas, salas privadas) | Con usuarios que vuelven cada día | Pocos pagan; hay que mantener lo gratis útil |
 | Universidades / colegios mayores (licencia o versión propia) | Con datos de uso que enseñar | Ciclos de venta largos |
 | Vender la web | Se vende por ingresos o tráfico demostrables; sin ellos vale poco más que el dominio y el código | Pierdes el proyecto |
+
+Lectura con datos (22-12-2026): ~650 visitantes/mes → los anuncios no compensan todavía; la palanca es el CTR de
+Google (0,5 %) y el pico de exámenes de enero. Escalera de monetización acordada: `docs/CRECIMIENTO.md` §6.
+Investigación de negocio con fuentes: pendiente (lunes).
 
 ## 4. Informe del vigía
 `docs/informes/dominio-AAAA-MM-DD.md` (uno por día; la vuelta de la tarde añade al de la mañana): estado de las
