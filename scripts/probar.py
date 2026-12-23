@@ -2670,6 +2670,49 @@ async def main():
             fallo_reg.append("no se pudo jugar: " + str(e)[:160])
         await c8.close()
         res["pruebas"]["crear cuenta tras la bienvenida sin cuenta: no repite «1 de 3» y conserva el perfil elegido"] = True if not fallo_reg else "; ".join(fallo_reg)
+        # --- historias de amigos en la barra de Amigos (probador como usuario 23-12 tarde, 🔴) ---
+        # Javi (amigo aceptado) ha compartido una sesión hoy; Lucía abre la app con su cuenta y entra en Amigos: su
+        # historia debe salir en #storiesBar sin pasar antes por Estudio → «Amigos» (antes SOCIAL.friendSessions solo
+        # se cargaba desde ese feed y la barra salía vacía). Supabase simulado en la página, solo lectura.
+        fallo_st = []
+        c9, p9 = await nueva_pagina()
+        p9.on("pageerror", lambda e: fallo_st.append("error JS: " + str(e)[:200]))
+        await p9.add_init_script("""(function(){
+          var hoy=new Date(), d=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:hoy.toISOString()}],
+            shared_sessions:[{owner_id:'javi',local_id:'s1',bib_name:'Biblioteca',minutes:95,date:d,created_at:hoy.toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='gte')return String(r[c])>=String(v);
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(){this.w=true;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in'||m==='gte')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p9.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p9.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            await p9.evaluate("()=>{if(typeof closeModal==='function')closeModal();goView('friends');}")
+            try:
+                await p9.wait_for_function("[...document.querySelectorAll('#storiesBar .story')].some(b=>/Javi/.test(b.innerText))", timeout=5000)
+            except Exception:
+                fallo_st.append("la historia de Javi (amigo, sesión compartida hoy) no sale en la barra de Amigos hasta abrir Estudio → «Amigos»")
+        except Exception as e:  # noqa
+            fallo_st.append("no se pudo jugar: " + str(e)[:160])
+        await c9.close()
+        res["pruebas"]["historias de amigos: la de un amigo con sesión compartida hoy sale en la barra de Amigos sin abrir antes el feed de Estudio"] = True if not fallo_st else "; ".join(fallo_st)
         # --- la ficha abierta por enlace no queda bajo la cabecera fija (Objetivo 8, visto en captura) ---
         # A 390×844, claro y oscuro: con /#bib=104-x&o=c la ficha entera y su × (≥ 44×44) quedan por debajo del borde
         # inferior de .topbar y dentro de la pantalla; y abrir otra chincheta después (toque normal) también.

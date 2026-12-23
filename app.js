@@ -555,6 +555,7 @@ async function socialRefreshAll(){
   avisarAmigosQueEmpiezan();
   await socialLoadFriendEvents();
   await socialLoadPrayerCounts();
+  await socialLoadFriendSessions(); // las historias de amigos salen de aquí (antes, solo al abrir Estudio → «Amigos»)
   socialRenderPanel();
   socialRenderFriendEvents();
   renderStories();renderAmigosAhora();renderExamChip();
