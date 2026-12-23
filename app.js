@@ -1184,8 +1184,8 @@ function setAuthMode(m){
 function showAuthErr(t){var e=$("authErr");e.textContent=t;e.classList.remove("hidden");}
 
 async function doAuth(){
-  // Lo hecho como invitado (sesiones, agenda…) pasa a la cuenta nueva al registrarse.
-  var datosInvitado=(esInvitado()&&DATA&&(DATA.sessions.length||Object.keys(DATA.events).length))?DATA:null;
+  // Lo hecho como invitado (sesiones, agenda… y la bienvenida: perfil y biblioteca habitual) pasa a la cuenta nueva al registrarse.
+  var datosInvitado=(esInvitado()&&DATA&&(DATA.sessions.length||Object.keys(DATA.events).length||DATA.onboarded))?DATA:null;
   var email=$("inEmail").value.trim().toLowerCase();
   var pass=$("inPass").value;
   if(!email||!/.+@.+\..+/.test(email)){showAuthErr("Introduce un correo válido.");return;}

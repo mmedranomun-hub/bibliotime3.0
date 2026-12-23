@@ -2642,6 +2642,34 @@ async def main():
         fallo_bv += e7
         await c7.close()
         res["pruebas"]["usuario nuevo que llega por /#bib=<i>-x&o=c o #study=: ve la ficha sin la bienvenida encima, y la bienvenida sale en la siguiente visita sin enlace"] = True if not fallo_bv else "; ".join(fallo_bv)
+        # --- crear cuenta después de la bienvenida (probador como usuario 23-12, 🔴): no vuelve a salir «1 de 3» ---
+        # Lucía hace la bienvenida sin cuenta (sin sesiones ni exámenes aún), crea su cuenta y la app le repetía
+        # «¿Qué estudias?» y perdía lo elegido (perfil, biblioteca habitual). En modo local (Supabase no se carga aquí).
+        fallo_reg = []
+        c8, p8 = await nueva_pagina()
+        p8.on("pageerror", lambda e: fallo_reg.append("error JS: " + str(e)[:200]))
+        await p8.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+        try:
+            await p8.wait_for_selector("#modalRoot .pick-list button[data-p=uni]", timeout=10000)
+            await p8.click("#modalRoot .pick-list button[data-p=uni]")
+            await p8.click("#obNext")
+            await p8.click("#obDone")
+            await p8.evaluate("()=>abrirLogin('reg')")
+            await p8.fill("#inName", "Lucía")
+            await p8.fill("#inEmail", "lucia@ejemplo.com")
+            await p8.fill("#inPass", "clave1234")
+            await p8.click("#authBtn")
+            await p8.wait_for_function("CURRENT==='lucia@ejemplo.com'", timeout=10000)
+            await p8.wait_for_timeout(1200)
+            fallo_reg += await p8.evaluate("""()=>{var f=[];
+              if(/Qué estudias/.test($('modalRoot').innerText))f.push('tras crear la cuenta vuelve a salir la bienvenida «1 de 3»');
+              if(!DATA.onboarded)f.push('la cuenta nueva no tiene la bienvenida como vista');
+              if(DATA.perfil!=='uni')f.push('se pierde el perfil elegido en la bienvenida ('+DATA.perfil+')');
+              return f;}""")
+        except Exception as e:  # noqa
+            fallo_reg.append("no se pudo jugar: " + str(e)[:160])
+        await c8.close()
+        res["pruebas"]["crear cuenta tras la bienvenida sin cuenta: no repite «1 de 3» y conserva el perfil elegido"] = True if not fallo_reg else "; ".join(fallo_reg)
         # --- la ficha abierta por enlace no queda bajo la cabecera fija (Objetivo 8, visto en captura) ---
         # A 390×844, claro y oscuro: con /#bib=104-x&o=c la ficha entera y su × (≥ 44×44) quedan por debajo del borde
         # inferior de .topbar y dentro de la pantalla; y abrir otra chincheta después (toque normal) también.
