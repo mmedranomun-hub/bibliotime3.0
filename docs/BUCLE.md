@@ -58,7 +58,8 @@ la cuota y luego se regenera— lo relanza en ese momento. Si Marcos lo pausó a
 - Un cambio del optimizador se evalúa en la revisión siguiente: si las métricas empeoran, se deshace.
 - Todo cambio queda anotado abajo con el porqué.
 - Pausas de Marcos: si él pausó el bucle (tareas desactivadas sin motivo del sistema), no se reactiva nada; la
-  reanudación la hace la tarea «Bibliomapa · reanudar bucle». Pausa actual: 8-11 → viernes 13-11-2026 a las 16:38.
+  reanudación la hace la tarea «Bibliomapa · reanudar bucle» (ya no existe). Pausa actual (vista el 23-12): director y guardián
+  desactivados a mano, sin cron, desde el 22-11; el 22-12 Marcos los lanzó una vez y reactivó vigía, probador y optimizador.
 
 ## Si se acaba el uso del plan
 Las ejecuciones que caigan sin cuota fallan. En cuanto se regenera, la primera que entra (director o guardián) lo
@@ -73,6 +74,54 @@ sin esperar a su hora. Una línea «⏳ en curso» de hace más de 90 min es de 
 - **IndexNow en el informe:** tras regenerar páginas, ejecuta `node scripts/avisar_indexnow.js --simular` y escribe en la línea del
   registro «IndexNow: N URL con lastmod de hoy (no enviado: clave null)» —o «enviado por Marcos» cuando tenga clave—. Detalle en
   `docs/SEO.md` («En el informe del bucle»).
+
+## Revisión 2026-12-23 (optimizador, miércoles 20:54)
+Primera revisión que deja rastro aquí (no había ninguna anotada). Tareas «Bibliomapa»: 3 activas de 8 posibles
+(optimizador; vigía 9:22 y 19:22; probador 11:44 y 17:44). **Director y guardián siguen pausados por Marcos** (sin cron,
+sin motivo del sistema, desde el 22-11): no se reactivan. Las 3 rutinas diarias antiguas, pausadas desde el 08-11.
+
+**Rendimiento (agente, contado con script sobre las 329 líneas del registro):**
+| Tipo | Vueltas | ✅/⚠️/❌ | Qué movió |
+|---|---|---|---|
+| Director (turnos) | 24 | 7/16/1 | nada por sí mismo: 19 vueltas cortadas, 9 solapes |
+| Agente horarios + datos | 94 | 93/0/1 | provincias 27 → 51; bibliotecas con horario 148 → 1013 |
+| Agente SEO | 72 | 70/1/0 | páginas 125 → 1522; 49 de 72 fueron JSON-LD/migas/404; CTR 0,5 % |
+| Agente exámenes | 19 | 11/8/0 | ciudades 0 → 14; 8 vueltas «sin datos nuevos» sobre las mismas webs |
+| Agente producto (dopamina) | 82 | 77/0/1 | 73 tandas (23 del cofre, 14 de vuelos de 🌰), sin métrica de uso |
+| Agente rendimiento | 5 | 4/1/0 | carga 2522 → 1115 ms; app.js 82,9 → 93,8 KB (crece) |
+| Vigía | 4 | 1/3/0 | 1 lectura real; 3 vueltas sin poder leer bibliomapa.es |
+| Probador | 3 | 3 con informe | 🔴 2 (los arregló él) · 🟠 6 · 🟡 12 → 7 tareas «Usuario ·», **0 hechas** |
+| Cherry-picks | 280 | 119 con conflicto | casi todos en BACKLOG «Hecho» (worktrees desde main) |
+
+Atrasados: Objetivo 2 (meta 30-11; Barcelona y Valencia sin aperturas 2026-27), 6 (17-11, depende de Marcos),
+8 (30-11; visitas 278 → 215 → 141/semana, sitemap sin enviar, ingresos 0), 7 (main parado desde el 20-12, PR #21 con
+17 commits). Cumplidos: 1 y 5.
+
+**3 causas de desperdicio:** (1) se trabaja sin efecto en el usuario —~120 vueltas de pulido (JSON-LD, brillo del cofre)
+mientras el CTR sigue en 0,5 % y lo hecho no se publica—; (2) turnos frágiles —vueltas cortadas, solapes, conflictos por
+worktrees desde main—; (3) se encuentran fallos y nadie los ejecuta —9 tareas «Usuario/Dominio» y 0 hechas porque el único
+ejecutor (director) está pausado; el vigía gastó 3 de 4 vueltas sin poder leer la web—.
+
+**Aplicado en esta revisión (en el repo):**
+- `docs/DOMINIO.md` §1: URL literales para el lector web, qué hacer si no puede leer la web (pasar tareas de GSC, nota de
+  Madrid del 2 al 9-1) y regla «no repetir» (una línea si nada cambió; aviso solo si hay novedad o cada 48 h, encabezado
+  por «Fusiona el PR antes del 30-12»). Porque 3 vueltas seguidas repitieron el mismo informe sin dato.
+- `docs/PRUEBAS_USUARIO.md`: hasta el 6-1-2027 las historias 8 (exámenes) y 7 (Sevilla/Valencia) van antes que la 4, porque
+  los exámenes empiezan hacia el 7-1 y nadie ha recorrido las 15 entradas de enero.
+- `BACKLOG.md`: la tarea «Dominio · pasar las 6 tareas de GSC» queda hecha aquí: 3 ya las hizo la vuelta del 22-12; las 3 que
+  faltan (bloque citable en Barcelona/Madrid/Sevilla, títulos de 10 fichas con 0 clics, /estudiar/donde-estudiar-hoy/) pasan
+  a «Siguientes» como «Objetivo 4 · SEO ·».
+
+**NO aplicado (los cambios en tareas programadas necesitan que Marcos los apruebe; la llamada se rechazó):**
+- Vigía: el mismo texto de DOMINIO.md metido en su prompt y bajar a 1 vuelta al día (9:22) mientras no pueda leer la web.
+- Probador: la vuelta de las 17:44 arregla la tarea «Usuario ·» más antigua de sus informes (🟠/🟡, < ~60 líneas, prueba
+  primero en probar.py) en vez de explorar otra historia. Es el único modo de que sus hallazgos se conviertan en arreglos
+  sin el director; no se ha metido por la guía para no ampliar su prompt sin permiso.
+- Descartado: una tarea nueva que ejecute el backlog (sería un director bis y se saltaría la pausa de Marcos).
+
+**Mirar el 27-12:** ¿alguna vuelta del vigía con lectura real de la web?, ¿una sola línea por día cuando no cambia nada?;
+¿historia 8 hecha antes del 25-12?; ¿«Usuario ·» abiertas ≥ 7 o bajan?; ¿PR #21 fusionado (días desde el 23-12)?;
+¿probar.py estable? Si la regla «no repetir» hace que el vigía se salte algo nuevo, deshacerla.
 
 ## Registro de ejecuciones
 Formato: `AAAA-MM-DD HH:MM · quién · objetivo(s) · resultado (✅ subido / ⚠️ a medias / ❌ falló) · commit · métrica que movió`
@@ -407,3 +456,4 @@ Formato: `AAAA-MM-DD HH:MM · quién · objetivo(s) · resultado (✅ subido / �
 - 2026-12-23 11:44 · probador · historia 2 (Examen compartido: Lucía crea cuenta, apunta «Anatomía II» y lo comparte; Javi lo ve y reza; Supabase simulado compartido con las reglas de supabase_social.sql) · hallazgos 🔴1 🟠1 🟡4 💡1 · informe docs/informes/usuario-2026-12-23.md · 🔴 arreglado (al crear la cuenta tras la bienvenida sin cuenta volvía «1 de 3» y se perdían perfil y habitual: `doAuth` pasa los datos del invitado también con `onboarded`), prueba nueva en probar.py (fallaba por ese motivo, ahora pasa; todas las pruebas bien, 0 errores JS); caché v168; compartir examen 5 toques; 1 tarea «Usuario ·» en BACKLOG «Siguientes»
 - 2026-12-23 17:44 · probador · historia 3 (Hacerse amigos: Javi —un mes, comparte— invita; Lucía crea cuenta, pega el código, Javi acepta; historias, bosques y ranking; Lucía estudia 25 min; Supabase simulado compartido con las reglas de supabase_social.sql) · hallazgos 🔴1 🟠1 🟡3 💡1 · informe docs/informes/usuario-2026-12-23.md (vuelta 2) · 🔴 arreglado (las historias de amigos no salían en la barra de Amigos salvo tras abrir Estudio → «Amigos»: `socialRefreshAll` carga también `socialLoadFriendSessions`), prueba nueva en probar.py (fallaba por ese motivo, ahora pasa; todas las pruebas bien, 0 errores JS; carga CPU 4× 983 ms); caché v169; hacerse amigos 2+1 toques; 2 tareas «Usuario ·» en BACKLOG «Siguientes»
 - 2026-12-23 19:22 · vigía del dominio · Objetivos 7 y 8 (lecturas de bibliomapa.es sin dato por 3.ª vuelta —WebFetch bloqueado por permiso, no es fallo de la web—; 17 commits sin publicar, el más antiguo de hace ~33 h, PR #21 abierto y sin conflictos; main sin cambios desde el 20-12; sin cifras de tráfico nuevas desde el 15-12; Comunidad de Madrid aún sin comunicado de enero 2027) · ⚠️ · informe docs/informes/dominio-2026-12-23.md (vuelta de la tarde) · sin tareas nuevas en BACKLOG
+- 2026-12-23 21:02 · optimizador · revisión 2026-12-23 (sección «Revisión 2026-12-23» arriba) · ✅ · guías del vigía y del probador y backlog de GSC al día; cambios de prompt/horario de las tareas pendientes de aprobación de Marcos · activas 3/8, director y guardián en pausa de Marcos
