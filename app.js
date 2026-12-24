@@ -191,18 +191,20 @@ var EXAMENES=(function(){
       if(e.semana&&b&&!b.sinHorario){
         x.sem=horarioDeDatos(e.semana);
         Object.keys(e.dias||{}).forEach(function(k){if(re.test(k))x.dias[k]=tramosDeTexto(e.dias[k]);});
-        (e.cerrado||[]).forEach(function(c){if(c&&re.test(c[0])&&re.test(c[1]))x.cerrado.push(c);});
       }
+      // los cierres con fuente valen aunque la entrada no traiga el horario completo (UMA, UAH: 25-12, 1-1, 6-1…)
+      if(b&&!b.sinHorario)(e.cerrado||[]).forEach(function(c){if(c&&re.test(c[0])&&re.test(c[1]))x.cerrado.push(c);});
       out.push(x);
-      if(b){(b._examen=b._examen||[]).push(x);if(x.sem)b._examenSem=true;}
+      if(b){(b._examen=b._examen||[]).push(x);if(x.sem||x.cerrado.length)b._examenSem=true;}
     }catch(err){}
   });
   return out;
 })();
 // Tramos del día "fecha" según la entrada, o null si la entrada no fija ese día.
 function tramosExamen(e,fecha){
-  if(!e.sem)return null; var k=ymd(fecha); if(k<e.desde||k>e.hasta)return null;
+  if(!e.sem&&!e.cerrado.length)return null; var k=ymd(fecha); if(k<e.desde||k>e.hasta)return null;
   for(var c=0;c<e.cerrado.length;c++){if(k>=e.cerrado[c][0]&&k<=e.cerrado[c][1])return [];}
+  if(!e.sem)return null;
   return e.dias[k]||e.sem[fecha.getDay()]||[];
 }
 // Semana que empieza en "fecha" (hoy y los 6 días siguientes) con los días del periodo de exámenes cambiados.

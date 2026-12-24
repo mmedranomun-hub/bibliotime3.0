@@ -1862,6 +1862,14 @@ PRUEBAS = [
       if(con.length){await cargarExtra();openBibDetailModal(con[0]);var a=document.querySelector('#modalRoot .ex-nota a');closeModal();
         if(!a||a.getAttribute('href')!==examenDeBib(BIBLIOTECAS[con[0]]).f)return 'la ficha no enlaza la fuente';}
       return true;"""),
+    # Probador 24-12-2026 (historia 8): la General de la UMA y las dos de la UAH salían «Abierta» el 25-12, el 1-1 y el 6-1
+    # aunque su entrada trae `cerrado` con fuente: sin `semana` se ignoraba también `cerrado`.
+    ("temporada de exámenes: los días `cerrado` de la fuente salen cerrados aunque la entrada no traiga `semana`", """
+      var raw=window.TEMPORADA_EXAMENES||[],mal=[];
+      for(const e of raw){if(!e.bib||!e.cerrado)continue;var b=BIBLIOTECAS.find(x=>x.nombre===e.bib);if(!b||b.sinHorario)continue;
+        for(const c of e.cerrado){var d=new Date(c[0]+'T12:00:00');
+          if(estadoBib(b,d)||(horarioVigente(b,d)[d.getDay()]||[]).length)mal.push(e.bib+' el '+c[0]);}}
+      return mal.length?'sale abierta un día que su fuente da por cerrado: '+mal.join('; '):true;"""),
     ("historial: «✅ N misiones · +N 🌰» bajo la sesión que las cumplió, nada en las demás", r"""
       goView('study');await new Promise(r=>setTimeout(r,200));
       var os=DATA.sessions,om=DATA.misiones,ot=feedTab;
