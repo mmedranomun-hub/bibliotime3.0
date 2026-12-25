@@ -524,11 +524,11 @@ async function socialInitAfterLogin(){
     await socialEnsureProfile(user,name,user.email);
     await socialLoadBlocks();
     await socialRefreshAll();
-    await socialCheckNewPrayers();
+    await socialCheckNewPrayers();socialCheckNewKudos();
     await loadOccupancyCloud();refreshOccUI();
     if(SOCIAL.timer)clearInterval(SOCIAL.timer);
     SOCIAL.timer=setInterval(function(){
-      socialHeartbeat();socialRefreshAll();socialCheckNewPrayers();
+      socialHeartbeat();socialRefreshAll();socialCheckNewPrayers();socialCheckNewKudos();
       if(SOCIAL.room){loadRoomMembers().then(renderStudyRoom);}
       if(feedTab==="amigos"){socialLoadFriendSessions().then(socialLoadKudos).then(socialLoadReactions).then(socialLoadFriendComments).then(renderSessionFeed);}
       else{SOCIAL.myCommentsAt=0;renderSessionFeed();}
@@ -613,6 +613,20 @@ async function socialCheckNewPrayers(){
     try{ if("Notification" in window && Notification.permission==="granted") new Notification("Bibliomapa",{body:(p.prayed_by_name||"Alguien")+" ha rezado por tu examen de "+p.event_title}); }catch(e){}
   });
   Brain.setLastPrayerCheck(CURRENT,res.data[res.data.length-1].created_at);
+}
+// Kudos que te han dado (probador 25-12): como los rezos, un aviso al abrir la app y cada 45 s; antes no llegaban a nadie.
+async function socialCheckNewKudos(){
+  var sb=socialClient(); if(!sb||!SOCIAL.user||!CURRENT)return;
+  var clave="bpna_kudoscheck_"+CURRENT, since=loadJSON(clave,null)||new Date(Date.now()-86400000).toISOString();
+  var res=await sb.from("kudos").select("session_local_id,giver_id,giver_name,created_at").eq("session_owner_id",SOCIAL.user.id).gt("created_at",since).order("created_at",{ascending:true});
+  if(res.error||!res.data||!res.data.length)return;
+  saveJSON(clave,res.data[res.data.length-1].created_at);
+  var filas=res.data.filter(function(r){return r.giver_id!==SOCIAL.user.id&&!isBlocked(r.giver_id);}); if(!filas.length)return;
+  var nom=[...new Set(filas.map(function(r){return r.giver_name||"Alguien";}))];
+  var s=DATA&&DATA.sessions.filter(function(x){return x.id===filas[filas.length-1].session_local_id;})[0];
+  var txt=(nom.length>2?nom.slice(0,2).join(", ")+" y "+(nom.length-2)+" más":nom.join(" y "))+(nom.length>1?" te han":" te ha")+" dado kudos"+(s?" por tus "+hMin(s.min):"");
+  showToast("👏 "+txt);
+  try{ if("Notification" in window && Notification.permission==="granted") new Notification("Bibliomapa",{body:txt}); }catch(e){}
 }
 // Agenda: eventos que tus amigos comparten (exámenes, tareas y otros). Siempre visible, con un aviso
 // de qué falta (cuenta, amigos) cuando todavía no hay nada que enseñar.

@@ -2721,6 +2721,47 @@ async def main():
             fallo_st.append("no se pudo jugar: " + str(e)[:160])
         await c9.close()
         res["pruebas"]["historias de amigos: la de un amigo con sesión compartida hoy sale en la barra de Amigos sin abrir antes el feed de Estudio"] = True if not fallo_st else "; ".join(fallo_st)
+        # --- kudos recibidos: quien estudió se entera (probador como usuario 25-12, historia 4, 🔴) ---
+        # Lucía (amiga) le dio kudos a la sesión de 2 h de Javi; Javi abre la app con su cuenta: debe salirle un aviso
+        # «👏 Lucía te ha dado kudos…» sin buscarlo (antes solo los rezos avisaban y los kudos no llegaban a nadie).
+        fallo_kd = []
+        c10, p10 = await nueva_pagina()
+        p10.on("pageerror", lambda e: fallo_kd.append("error JS: " + str(e)[:200]))
+        await p10.add_init_script("""(function(){
+          var hoy=new Date();
+          window.__toasts=[];new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('toast'))window.__toasts.push(n.textContent);});});}).observe(document,{childList:true,subtree:true});
+          var T={profiles:[{id:'yo',name:'Javi',friend_code:'BBBB2222'},{id:'lucia',name:'Lucía',friend_code:'AAAA1111'}],
+            friendships:[{id:'f1',requester_id:'yo',addressee_id:'lucia',status:'accepted',created_at:hoy.toISOString()}],
+            kudos:[{session_local_id:'s1',session_owner_id:'yo',giver_id:'lucia',giver_name:'Lucía',created_at:hoy.toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(){this.w=true;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'javi@ejemplo.com',user_metadata:{name:'Javi'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p10.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p10.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            try:
+                await p10.wait_for_function("(window.__toasts||[]).some(t=>/Lucía/.test(t)&&/kudos/i.test(t))", timeout=5000)
+            except Exception:
+                fallo_kd.append("Javi no recibe ningún aviso de los kudos que le dio Lucía (avisos vistos: " + str(await p10.evaluate("window.__toasts||[]"))[:160] + ")")
+        except Exception as e:  # noqa
+            fallo_kd.append("no se pudo jugar: " + str(e)[:160])
+        await c10.close()
+        res["pruebas"]["kudos recibidos: al abrir la app, quien estudió ve «👏 Lucía te ha dado kudos» sin buscarlo"] = True if not fallo_kd else "; ".join(fallo_kd)
         # --- la ficha abierta por enlace no queda bajo la cabecera fija (Objetivo 8, visto en captura) ---
         # A 390×844, claro y oscuro: con /#bib=104-x&o=c la ficha entera y su × (≥ 44×44) quedan por debajo del borde
         # inferior de .topbar y dentro de la pantalla; y abrir otra chincheta después (toque normal) también.
