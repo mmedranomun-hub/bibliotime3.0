@@ -15,8 +15,30 @@ Desde la nube el `curl` a webs externas suele estar bloqueado: usa WebFetch (y W
 6. Velocidad de la web publicada: si hay herramienta, PageSpeed Insights de la portada (móvil).
 Si algo de 1-3 falla, es lo primero del informe y se avisa a Marcos al momento.
 
+**Cómo leer la web (revisión del optimizador 23-12-2026).** Del 22-12 18:22 al 23-12 19:22 hubo 3 vueltas seguidas sin dato:
+el `curl` da 403 del proxy (bibliomapa.es no está en los dominios permitidos de las tareas) y el lector web pedía un
+permiso que nadie contesta. Pásale al lector web las URL **literales**, una a una: `https://bibliomapa.es/`,
+`https://www.bibliomapa.es/`, `https://bibliomapa.es/robots.txt`, `https://bibliomapa.es/sitemap.xml`,
+`https://bibliomapa.es/bibliotecas/examenes/madrid/`, `https://bibliomapa.es/bibliotecas/universidades/universidad-de-sevilla/`.
+Si la primera vuelve con un bloqueo de permiso, no intentes las demás: no es un fallo de la web.
+
+**Si no puedes leer la web, la vuelta no se pierde:** (a) pasa a BACKLOG «## Siguientes» las «Tareas para el bucle» del
+`docs/seo/*.md` más reciente que falten (marcando con su commit las que ya estén hechas en la rama); (b) del 2 al 9-1-2027,
+busca con WebSearch la nota de la Comunidad de Madrid sobre la ampliación de horarios por exámenes y déjala con fuente y
+fecha en su tarea «Dominio ·»; (c) si falta el informe `docs/seo/` del lunes, apúntalo **una vez** como petición a Marcos.
+
+**No repetir.** Si todo sigue igual que en tu vuelta anterior (mismo bloqueo, mismo PR abierto, sin cifras nuevas), no
+reescribas el informe: una sola línea «sin cambios desde <fecha hora> (motivo) · N commits sin publicar» en la sección de
+hoy y otra corta en el registro; en `OBJETIVOS.md` sustituye tu entrada anterior de «Hoy» (no acumules). Avisa a Marcos
+solo si hay algo nuevo o han pasado 48 h desde el mismo aviso; mientras haya un PR hacia main abierto, el aviso empieza por
+«Fusiona el PR #N antes del 30-12 (Google debe ver los títulos y las aperturas de enero antes del 7-1)» y el resto de
+peticiones van debajo en una sola línea.
+
 ## 2. Tráfico (lo que se puede medir y lo que no)
-- Hoy **no hay analítica**: no se sabe cuánta gente entra. Sin eso no hay forma honesta de hablar de rentabilidad.
+- **Estado (22-12-2026):** Vercel Web Analytics encendida (15-11) y Search Console verificada; los informes semanales con
+  cifras reales llegan a `docs/trafico/` y `docs/seo/`. Falta enviar `sitemap.xml` en GSC y Bing (acción de Marcos).
+  Línea base: 141-278 visitantes/semana (nov-dic), GSC 28 días 365 clics · 69.600 impr. · CTR 0,5 % · pos. 10,2.
+- (Histórico) Antes del 15-11 no había analítica; lo de abajo fue la recomendación que se siguió.
 - Recomendado, en este orden (todo sin cookies → sin banner de consentimiento, compatible con la política de privacidad
   actual si se añade una línea):
   1. **Vercel Web Analytics** (si la web está en Vercel): se activa en el panel del proyecto; luego el bucle añade
@@ -37,6 +59,10 @@ Si algo de 1-3 falla, es lo primero del informe y se avisa a Marcos al momento.
 | Premium (bosques/especies, estadísticas avanzadas, salas privadas) | Con usuarios que vuelven cada día | Pocos pagan; hay que mantener lo gratis útil |
 | Universidades / colegios mayores (licencia o versión propia) | Con datos de uso que enseñar | Ciclos de venta largos |
 | Vender la web | Se vende por ingresos o tráfico demostrables; sin ellos vale poco más que el dominio y el código | Pierdes el proyecto |
+
+Lectura con datos (22-12-2026): ~650 visitantes/mes → los anuncios no compensan todavía; la palanca es el CTR de
+Google (0,5 %) y el pico de exámenes de enero. Escalera de monetización acordada: `docs/CRECIMIENTO.md` §6.
+Investigación de negocio con fuentes: pendiente (lunes).
 
 ## 4. Informe del vigía
 `docs/informes/dominio-AAAA-MM-DD.md` (uno por día; la vuelta de la tarde añade al de la mañana): estado de las

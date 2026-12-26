@@ -1,6 +1,7 @@
 {
-  "fecha": "2026-11-16 02:52",
+  "fecha": "2026-12-22 11:20",
   "pruebas": {
+    "mapa con clústeres (markercluster cargado)": true,
     "arranca: datos y vistas": true,
     "marca España (sin «Navarra» en la cabecera)": true,
     "tarjeta Ahora se pinta": true,
@@ -44,6 +45,7 @@
     "la ventana de la racha dice bajo «🧊 Congeladores» cómo se gana uno (cada 7 días seguidos y a veces en el cofre, máx. 3) en --suave; con 3, «Tienes el máximo (3)»": true,
     "la casilla «🧊 Congeladores» enseña los 3 huecos (con 2: dos 🧊 y un círculo libre en --borde, sin rojo; aria-label «2 de 3 congeladores») sin romper la cifra ni el resaltado": true,
     "con 3 de 3 congeladores la casilla «🧊 Congeladores» celebra con «¡Completo!» en --ok-tx bajo los huecos (aria-label «3 de 3 congeladores, completo»); con 2, nada": true,
+    "en el Perfil, con 3 de 3 🧊 sale junto a «Tus récords» la insignia «🧊 3/3 · racha protegida» (--ok-tx, --fs-xs, 700, fondo --acento-tenue, --r-pill, ≥ 44 px táctiles, aria-label) que abre abrirRacha('hielo') con los congeladores resaltados; con 2 no sale": true,
     "tras el 🧊 del cofre, tocar su insignia «🧊 N» abre la racha y el hueco recién llenado (el último i.lleno) rebota una vez con svRebote; desde «🧊 ✓» o la pastilla, quieto; con reducir movimiento, sin animación": true,
     "desde la insignia del 🧊 recién ganado en el cofre, la línea bajo las cifras dice antes «🧊 +1 del cofre de hoy · » en --ok-tx (700, sin animación); desde la pastilla o «🧊 ✓», la línea de siempre": true,
     "barrita de misiones bajo el cronómetro: «🎯 2/3 misiones · la siguiente en 7 min» solo si falta ≤ 15 min de una misión de minutos": true,
@@ -101,47 +103,47 @@
     "fichas.json pesa como mucho 15 KB gzip (si no, pasar al formato {prov:{índice:slug}})": true
   },
   "errores_js": [],
-  "carga_ms_cpu4x": 591,
+  "carga_ms_cpu4x": 1220,
   "carga_ms_cpu4x_min_max": [
-    539,
-    718
+    1170,
+    1399
   ],
-  "primera_pintura_ms_cpu4x": 272,
-  "todas_las_chinchetas_ms_cpu4x": 609,
+  "primera_pintura_ms_cpu4x": 348,
+  "todas_las_chinchetas_ms_cpu4x": 1266,
   "markercluster": {
-    "cargado": false,
-    "agrupa": false,
-    "grupos": 0,
-    "iconos": 0,
-    "servido_en_local": false
+    "cargado": true,
+    "agrupa": true,
+    "grupos": 36,
+    "iconos": 37,
+    "servido_en_local": true
   },
   "datos": {
     "bibliotecas": 2624,
-    "con_horario_verificado": 1007,
+    "con_horario_verificado": 1013,
     "provincias_con_horario": 51,
     "provincias_total": 51
   },
   "seo": {
-    "paginas": 1516,
+    "paginas": 1528,
     "sitemap": true
   },
   "peso": {
     "index.html": {
-      "kb": 143.5,
-      "kb_gzip": 32.6
+      "kb": 145.3,
+      "kb_gzip": 33.0
     },
     "app.js": {
-      "kb": 310.5,
+      "kb": 310.7,
       "kb_gzip": 93.8
     },
     "bibliotecas-espana.js": {
-      "kb": 1104.1,
-      "kb_gzip": 252.7
+      "kb": 1108.9,
+      "kb_gzip": 254.3
     },
     "fichas.json": {
-      "kb": 63.8,
+      "kb": 64.1,
       "kb_gzip": 13.0,
-      "bytes": 65338,
+      "bytes": 65603,
       "tope_kb_gzip": 15
     }
   },

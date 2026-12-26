@@ -653,6 +653,9 @@
   .prof-head .pi h2{font-size:var(--fs-3xl);font-weight:800}
   .prof-head .pi p{font-size:var(--fs-m);color:var(--suave)}
   .section-title{font-size:var(--fs-l);font-weight:800;margin:24px 0 12px;display:flex;align-items:center;gap:8px}
+  /* 🧊 3/3 junto a «Tus récords»: el botón ocupa 44 px de alto (táctil) con margen negativo para no estirar el título; la píldora va dentro */
+  .rec-hielo{display:inline-flex;align-items:center;min-height:44px;margin:-10px 0;padding:0 2px;border:0;background:none;font:inherit;cursor:pointer;border-radius:var(--r-pill)}
+  .rec-hielo span{font-size:var(--fs-xs);font-weight:700;color:var(--ok-tx);background:var(--acento-tenue);border-radius:var(--r-pill);padding:4px 10px;line-height:1.3;white-space:nowrap}
   .loan-row,.evt-row,.friend-row,.friend-event,.notif-item,.ev-item{transition:background .14s}
   .loan-row:hover,.evt-row:hover,.friend-row:hover,.friend-event:hover,.notif-item:hover,.ev-item:hover{background:rgba(var(--blanco),.85)}
   .loan-row{display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:var(--r-m);background:rgba(var(--blanco),.55);margin-bottom:8px}
@@ -1637,7 +1640,7 @@
         <button class="btn sm ghost btn-story hidden" id="btnShareBest">📸 Compartir mi mejor sesión de la semana</button></div>
         <div class="pf-compartidas hidden" id="pCompartidas" role="note"></div></div>
 
-      <div class="section-title">🏅 Tus récords</div>
+      <div class="section-title">🏅 Tus récords<button type="button" class="rec-hielo hidden" id="recHielo" onclick="abrirRacha('hielo')" aria-label="Tienes 3 de 3 congeladores: tu racha está protegida. Ver racha"><span>🧊 3/3 · racha protegida</span></button></div>
       <div class="stat-grid" id="recordsGrid"></div>
 
       <div id="sellosWrap" class="hidden"><div class="section-title">🏵️ Sellos del día</div>

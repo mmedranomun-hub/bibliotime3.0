@@ -191,18 +191,20 @@ var EXAMENES=(function(){
       if(e.semana&&b&&!b.sinHorario){
         x.sem=horarioDeDatos(e.semana);
         Object.keys(e.dias||{}).forEach(function(k){if(re.test(k))x.dias[k]=tramosDeTexto(e.dias[k]);});
-        (e.cerrado||[]).forEach(function(c){if(c&&re.test(c[0])&&re.test(c[1]))x.cerrado.push(c);});
       }
+      // los cierres con fuente valen aunque la entrada no traiga el horario completo (UMA, UAH: 25-12, 1-1, 6-1…)
+      if(b&&!b.sinHorario)(e.cerrado||[]).forEach(function(c){if(c&&re.test(c[0])&&re.test(c[1]))x.cerrado.push(c);});
       out.push(x);
-      if(b){(b._examen=b._examen||[]).push(x);if(x.sem)b._examenSem=true;}
+      if(b){(b._examen=b._examen||[]).push(x);if(x.sem||x.cerrado.length)b._examenSem=true;}
     }catch(err){}
   });
   return out;
 })();
 // Tramos del día "fecha" según la entrada, o null si la entrada no fija ese día.
 function tramosExamen(e,fecha){
-  if(!e.sem)return null; var k=ymd(fecha); if(k<e.desde||k>e.hasta)return null;
+  if(!e.sem&&!e.cerrado.length)return null; var k=ymd(fecha); if(k<e.desde||k>e.hasta)return null;
   for(var c=0;c<e.cerrado.length;c++){if(k>=e.cerrado[c][0]&&k<=e.cerrado[c][1])return [];}
+  if(!e.sem)return null;
   return e.dias[k]||e.sem[fecha.getDay()]||[];
 }
 // Semana que empieza en "fecha" (hoy y los 6 días siguientes) con los días del periodo de exámenes cambiados.
@@ -522,11 +524,11 @@ async function socialInitAfterLogin(){
     await socialEnsureProfile(user,name,user.email);
     await socialLoadBlocks();
     await socialRefreshAll();
-    await socialCheckNewPrayers();
+    await socialCheckNewPrayers();socialCheckNewKudos();
     await loadOccupancyCloud();refreshOccUI();
     if(SOCIAL.timer)clearInterval(SOCIAL.timer);
     SOCIAL.timer=setInterval(function(){
-      socialHeartbeat();socialRefreshAll();socialCheckNewPrayers();
+      socialHeartbeat();socialRefreshAll();socialCheckNewPrayers();socialCheckNewKudos();
       if(SOCIAL.room){loadRoomMembers().then(renderStudyRoom);}
       if(feedTab==="amigos"){socialLoadFriendSessions().then(socialLoadKudos).then(socialLoadReactions).then(socialLoadFriendComments).then(renderSessionFeed);}
       else{SOCIAL.myCommentsAt=0;renderSessionFeed();}
@@ -555,6 +557,7 @@ async function socialRefreshAll(){
   avisarAmigosQueEmpiezan();
   await socialLoadFriendEvents();
   await socialLoadPrayerCounts();
+  await socialLoadFriendSessions(); // las historias de amigos salen de aquí (antes, solo al abrir Estudio → «Amigos»)
   socialRenderPanel();
   socialRenderFriendEvents();
   renderStories();renderAmigosAhora();renderExamChip();
@@ -610,6 +613,20 @@ async function socialCheckNewPrayers(){
     try{ if("Notification" in window && Notification.permission==="granted") new Notification("Bibliomapa",{body:(p.prayed_by_name||"Alguien")+" ha rezado por tu examen de "+p.event_title}); }catch(e){}
   });
   Brain.setLastPrayerCheck(CURRENT,res.data[res.data.length-1].created_at);
+}
+// Kudos que te han dado (probador 25-12): como los rezos, un aviso al abrir la app y cada 45 s; antes no llegaban a nadie.
+async function socialCheckNewKudos(){
+  var sb=socialClient(); if(!sb||!SOCIAL.user||!CURRENT)return;
+  var clave="bpna_kudoscheck_"+CURRENT, since=loadJSON(clave,null)||new Date(Date.now()-86400000).toISOString();
+  var res=await sb.from("kudos").select("session_local_id,giver_id,giver_name,created_at").eq("session_owner_id",SOCIAL.user.id).gt("created_at",since).order("created_at",{ascending:true});
+  if(res.error||!res.data||!res.data.length)return;
+  saveJSON(clave,res.data[res.data.length-1].created_at);
+  var filas=res.data.filter(function(r){return r.giver_id!==SOCIAL.user.id&&!isBlocked(r.giver_id);}); if(!filas.length)return;
+  var nom=[...new Set(filas.map(function(r){return r.giver_name||"Alguien";}))];
+  var s=DATA&&DATA.sessions.filter(function(x){return x.id===filas[filas.length-1].session_local_id;})[0];
+  var txt=(nom.length>2?nom.slice(0,2).join(", ")+" y "+(nom.length-2)+" más":nom.join(" y "))+(nom.length>1?" te han":" te ha")+" dado kudos"+(s?" por tus "+hMin(s.min):"");
+  showToast("👏 "+txt);
+  try{ if("Notification" in window && Notification.permission==="granted") new Notification("Bibliomapa",{body:txt}); }catch(e){}
 }
 // Agenda: eventos que tus amigos comparten (exámenes, tareas y otros). Siempre visible, con un aviso
 // de qué falta (cuenta, amigos) cuando todavía no hay nada que enseñar.
@@ -1184,8 +1201,8 @@ function setAuthMode(m){
 function showAuthErr(t){var e=$("authErr");e.textContent=t;e.classList.remove("hidden");}
 
 async function doAuth(){
-  // Lo hecho como invitado (sesiones, agenda…) pasa a la cuenta nueva al registrarse.
-  var datosInvitado=(esInvitado()&&DATA&&(DATA.sessions.length||Object.keys(DATA.events).length))?DATA:null;
+  // Lo hecho como invitado (sesiones, agenda… y la bienvenida: perfil y biblioteca habitual) pasa a la cuenta nueva al registrarse.
+  var datosInvitado=(esInvitado()&&DATA&&(DATA.sessions.length||Object.keys(DATA.events).length||DATA.onboarded))?DATA:null;
   var email=$("inEmail").value.trim().toLowerCase();
   var pass=$("inPass").value;
   if(!email||!/.+@.+\..+/.test(email)){showAuthErr("Introduce un correo válido.");return;}
@@ -2016,8 +2033,14 @@ function restaurarSesionActiva(){
   var a=DATA&&DATA.active; if(!a||studyTimer.running)return;
   studyTimer.running=true;studyTimer.start=a.start;studyTimer.bibIndex=a.bibIndex;studyTimer.verificada=!!a.verificada;studyTimer.subject=a.subject||null;
   studyTimer.avisoCierre=false;
-  // la app se cerró: si estaba en modo foco, la planta no sobrevive
-  if(plantarOn()){FOCUS.withered=true;FOCUS.hiddenAt=0;}
+  // la app se cerró o el móvil la recargó: el árbol solo se marchita si ya lo estaba o si estuvo fuera ≥ FOCUS_GRACE_SEC
+  // (a.hiddenAt lo apunta visibilitychange al salir; sin él no sabemos cuánto fue y se marchita, como antes)
+  if(plantarOn()){
+    var fuera=a.hiddenAt?Math.round((Date.now()-a.hiddenAt)/1000):null;
+    FOCUS.withered=!!a.withered||fuera==null||fuera>=FOCUS_GRACE_SEC;FOCUS.hiddenAt=0;
+    if(FOCUS.withered&&!a.withered&&fuera!=null){a.withered=true;setTimeout(function(){showToast("🥀 Tu árbol se ha marchitado: la app estuvo cerrada "+fuera+" s");},2600);}
+    delete a.hiddenAt;saveUserData();
+  }
   if(revisarCronoOlvidado())return;
   startTick();
   $("miniStudy").classList.remove("hidden");renderNowCard();
@@ -2223,7 +2246,10 @@ function releaseWakeLock(){try{if(FOCUS.lock){FOCUS.lock.release();FOCUS.lock=nu
 document.addEventListener("visibilitychange",function(){
   if(!focusActive())return;
   if(document.visibilityState==="hidden"){
+    if(FOCUS.hiddenAt)return; // ya estaba fuera (p. ej. el aviso que repite el navegador al descargar la página)
     FOCUS.hiddenAt=Date.now();
+    // Se guarda por si el móvil cierra o recarga la app mientras está fuera (restaurarSesionActiva lo mira).
+    if(studyTimer.running&&DATA&&DATA.active){DATA.active.hiddenAt=FOCUS.hiddenAt;saveUserData();}
     // Aviso al salir (si hay permiso): todavía estás a tiempo de volver.
     try{if(!FOCUS.withered&&"Notification" in window&&Notification.permission==="granted")new Notification("🌱 ¡Tu árbol te necesita!",{body:"Vuelve en "+FOCUS_GRACE_SEC+" s o se marchitará",icon:"icons/icon-192.png",tag:"bosque"});}catch(e){}
     return;
@@ -2232,6 +2258,7 @@ document.addEventListener("visibilitychange",function(){
   if(FOCUS.hiddenAt){
     var away=Math.round((Date.now()-FOCUS.hiddenAt)/1000);FOCUS.hiddenAt=0;
     if(away>=FOCUS_GRACE_SEC&&!FOCUS.withered){FOCUS.withered=true;showToast("🥀 Tu árbol se ha marchitado: saliste "+away+" s de la app");}
+    if(DATA&&DATA.active){delete DATA.active.hiddenAt;if(FOCUS.withered)DATA.active.withered=true;saveUserData();}
     renderFocusPlant();
   }
 });
@@ -2722,6 +2749,8 @@ function computeBestStreak(){
 }
 function renderRecords(){
   var el=$("recordsGrid"); if(!el)return;
+  // 🧊 3/3: insignia de racha protegida junto al título (solo con el máximo; con menos no sale, nunca «te faltan»)
+  var rh=$("recHielo");if(rh)rh.classList.toggle("hidden",(DATA.streakFreezes||0)<3);
   if(!DATA.sessions.length){el.innerHTML='<div class="empty-note" style="grid-column:1/-1">Termina tu primera sesión para empezar a ganar récords</div>';return;}
   var maxMin=0,bestBib="—",totalMin=0,nb=bibsExploradas();
   DATA.sessions.forEach(function(s){totalMin+=s.min;if(s.min>maxMin){maxMin=s.min;bestBib=cortoNombre(s.bib||"—");}});

@@ -16,6 +16,10 @@ exámenes, las sesiones de estudio… y hazme reportes de cómo se puede mejorar
   navegador) para ver qué ve un visitante de verdad.
 
 ## Historias (rotan; añade nuevas cuando se te ocurran)
+> **Orden hasta el 6-1-2027 (revisión del optimizador 23-12):** después de la 3 van la **8** (Temporada de exámenes:
+> p. ej. Lucía en Málaga y Javi en Santiago buscan dónde estudiar de noche en enero; ¿salen las aperturas de la UMA y la
+> Sala de Dereito 24 h con fechas y fuente?) y la **7** (Sevilla y Valencia), porque los exámenes empiezan hacia el 7-1 y
+> las 15 entradas de enero cargadas el 22-12 no las ha recorrido ningún usuario. Luego, 4, 5, 6… como siempre.
 1. **Primera vez**: Lucía entra sin cuenta, bienvenida, elige biblioteca, estudia 25 min, planta su primer árbol.
 2. **Examen compartido**: Lucía apunta «Anatomía II» y lo comparte; Javi (amigo) lo ve en su agenda, reza; Lucía ve
    el recuento de rezos. ¿Cuántos toques? ¿Se entiende «compartir con amigos»?

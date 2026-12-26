@@ -6,6 +6,31 @@ Objetivo: que bibliomapa.es salga lo más arriba posible en búsquedas como «bi
 **Nadie puede garantizar el primer puesto en Google** (no se compra ni se fuerza; quien lo prometa miente).
 Lo que sí se puede hacer es tener la mejor página para cada búsqueda local y que Google la encuentre. Eso es lo que hay montado.
 
+## Hecho (2026-12-22) · Títulos con la consulta exacta de Search Console (sin cambio de número de páginas)
+
+Datos de `docs/seo/2026-12-15.md`: páginas en posición 5-14 con CTR ≈ 0. Todo como regla del generador (nada a mano):
+
+- **Universidades** (`tituloUni`, `descripcionUni`, H1): el título empieza por «Biblioteca <sigla>» (lo que se busca:
+  «biblioteca us» 979 impr., «horario biblioteca unav»), nombra la universidad y promete «horario de hoy» con el mes de
+  la verificación más reciente si cabe («Biblioteca US (Universidad de Sevilla): horario de hoy, oct. 2026»). Si el
+  nombre no cabe, «Biblioteca USC: horario de hoy, nov. 2026». La descripción empieza por «Horario de hoy de la
+  Biblioteca <sigla>» y da cuántas verificadas y la fecha de la fuente. H1: «Biblioteca <sigla>: horarios de las
+  bibliotecas de la <Universidad>».
+- **Temáticas de provincia** (`tituloTema`/`descripcionTema` con `uniDeLista`): si una universidad con página tiene al
+  menos 2 bibliotecas y un tercio de la lista, su sigla va tras el lugar («… en Salamanca (USAL): horarios») y la
+  descripción dice cuántas son suyas. El umbral evita «Madrid (UAH)» en listas donde la UAH es minoría.
+- **Fichas de facultad con nombre propio** (`formaBusqueda`): «Biblioteca d'Humanitats Joan Regla» → título
+  «Biblioteca Joan Regla, València: horario hoy, abre en sábado» (se busca «biblioteca joan regla»). Solo con una
+  materia de la lista `MATERIA` delante de 2-4 palabras con mayúscula; hoy afecta a 3 fichas de la UV. Completa el
+  cambio del 15-12 («horario de HOY»), no lo sustituye. Nicolás Salmerón (UAL) ya empezaba por el nombre buscado.
+- **Hub `/bibliotecas/horarios/`**: título «Horario de bibliotecas: a qué hora cierran, por provincia», H1 «Horario de
+  bibliotecas en España» y un bloque H2 + FAQ «¿A qué hora cierra la biblioteca?» con la respuesta calculada del horario
+  de invierno verificado (hora de cierre más habitual entre semana, cuántas cierran a las 21:00 o más, sábado, domingo).
+- `/estudiar/donde-estudiar-hoy/` sale de `scripts/guias_seo.js` (no tocado en esta vuelta): pendiente su H2 «a qué
+  hora cierra».
+- Sitemap revisado: XML válido, 1528 URL únicas, todas `https://bibliomapa.es/…/` con barra final (ninguna redirige: no
+  hay `vercel.json` con redirecciones), enlazado en `robots.txt`. Falta que Marcos lo envíe en GSC y Bing.
+
 ## Hecho (2026-11-16) · «Bibliotecas 24 horas y de noche» por ciudad (sitemap 1506 → 1519 URL; ciudades con página 24 h/noche 0 → 12)
 - Para «biblioteca 24 horas <ciudad>» / «sala de estudio 24 h» (prioridad 1 de `docs/CRECIMIENTO.md` §2). Hub
   `/bibliotecas/24-horas/` y `/bibliotecas/24-horas/<ciudad>/`, solo para ciudades con **alguna** biblioteca o sala con fuente
