@@ -2762,6 +2762,40 @@ async def main():
             fallo_kd.append("no se pudo jugar: " + str(e)[:160])
         await c10.close()
         res["pruebas"]["kudos recibidos: al abrir la app, quien estudió ve «👏 Lucía te ha dado kudos» sin buscarlo"] = True if not fallo_kd else "; ".join(fallo_kd)
+        # --- el árbol no se marchita porque el móvil recargue la app (probador como usuario 26-12, historia 6, 🔴) ---
+        # Javi estudia, sale 3 s a otra app y el sistema le recarga la página (iOS/Android lo hacen a menudo): al volver,
+        # el árbol debe seguir vivo (la regla es «más de 15 s fuera»). Si estuvo fuera 40 s, sí se marchita y se le dice
+        # por qué. Antes, cualquier recarga lo marchitaba sin explicación.
+        fallo_rc = []
+        for fuera_s, debe in ((3, False), (40, True)):
+            c11, p11 = await nueva_pagina()
+            p11.on("pageerror", lambda e: fallo_rc.append("error JS: " + str(e)[:200]))
+            await p11.add_init_script("""(function(){window.__vis='visible';
+              Object.defineProperty(Document.prototype,'visibilityState',{get:function(){return window.__vis;},configurable:true});
+              window.__setVis=function(v){window.__vis=v;document.dispatchEvent(new Event('visibilitychange'));};
+              window.__toasts=[];new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('toast'))window.__toasts.push(n.textContent);});});}).observe(document,{childList:true,subtree:true});})();""")
+            await p11.clock.install()
+            try:
+                await p11.goto(url)
+                await p11.clock.run_for(2500)
+                await p11.evaluate("async()=>{" + SALTAR_BIENVENIDA + "}")
+                await p11.evaluate("()=>{if(typeof closeModal==='function')closeModal();arrancarSesion(-1,false);}")
+                await p11.clock.run_for(5 * 60 * 1000)
+                await p11.evaluate("()=>__setVis('hidden')")
+                await p11.clock.run_for(fuera_s * 1000)
+                await p11.reload()
+                await p11.clock.run_for(4000)
+                est = await p11.evaluate("()=>({run:studyTimer.running,seco:FOCUS.withered,t:window.__toasts})")
+                if not est["run"]:
+                    fallo_rc.append(f"{fuera_s} s fuera: tras recargar la sesión no sigue en marcha")
+                elif est["seco"] != debe:
+                    fallo_rc.append(f"{fuera_s} s fuera y recarga: el árbol " + ("se marchita (y solo estuvo fuera 3 s)" if est["seco"] else "sigue vivo tras 40 s fuera"))
+                elif debe and not any("marchit" in t for t in est["t"]):
+                    fallo_rc.append("40 s fuera y recarga: se marchita sin decir por qué (avisos: " + str(est["t"])[:120] + ")")
+            except Exception as e:  # noqa
+                fallo_rc.append(f"{fuera_s} s: no se pudo jugar: " + str(e)[:160])
+            await c11.close()
+        res["pruebas"]["recarga de la app con sesión en marcha: el árbol sigue vivo si estuvo fuera < 15 s, y si no se marchita diciendo por qué"] = True if not fallo_rc else "; ".join(fallo_rc)
         # --- la ficha abierta por enlace no queda bajo la cabecera fija (Objetivo 8, visto en captura) ---
         # A 390×844, claro y oscuro: con /#bib=104-x&o=c la ficha entera y su × (≥ 44×44) quedan por debajo del borde
         # inferior de .topbar y dentro de la pantalla; y abrir otra chincheta después (toque normal) también.

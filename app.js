@@ -2033,8 +2033,14 @@ function restaurarSesionActiva(){
   var a=DATA&&DATA.active; if(!a||studyTimer.running)return;
   studyTimer.running=true;studyTimer.start=a.start;studyTimer.bibIndex=a.bibIndex;studyTimer.verificada=!!a.verificada;studyTimer.subject=a.subject||null;
   studyTimer.avisoCierre=false;
-  // la app se cerró: si estaba en modo foco, la planta no sobrevive
-  if(plantarOn()){FOCUS.withered=true;FOCUS.hiddenAt=0;}
+  // la app se cerró o el móvil la recargó: el árbol solo se marchita si ya lo estaba o si estuvo fuera ≥ FOCUS_GRACE_SEC
+  // (a.hiddenAt lo apunta visibilitychange al salir; sin él no sabemos cuánto fue y se marchita, como antes)
+  if(plantarOn()){
+    var fuera=a.hiddenAt?Math.round((Date.now()-a.hiddenAt)/1000):null;
+    FOCUS.withered=!!a.withered||fuera==null||fuera>=FOCUS_GRACE_SEC;FOCUS.hiddenAt=0;
+    if(FOCUS.withered&&!a.withered&&fuera!=null){a.withered=true;setTimeout(function(){showToast("🥀 Tu árbol se ha marchitado: la app estuvo cerrada "+fuera+" s");},2600);}
+    delete a.hiddenAt;saveUserData();
+  }
   if(revisarCronoOlvidado())return;
   startTick();
   $("miniStudy").classList.remove("hidden");renderNowCard();
@@ -2240,7 +2246,10 @@ function releaseWakeLock(){try{if(FOCUS.lock){FOCUS.lock.release();FOCUS.lock=nu
 document.addEventListener("visibilitychange",function(){
   if(!focusActive())return;
   if(document.visibilityState==="hidden"){
+    if(FOCUS.hiddenAt)return; // ya estaba fuera (p. ej. el aviso que repite el navegador al descargar la página)
     FOCUS.hiddenAt=Date.now();
+    // Se guarda por si el móvil cierra o recarga la app mientras está fuera (restaurarSesionActiva lo mira).
+    if(studyTimer.running&&DATA&&DATA.active){DATA.active.hiddenAt=FOCUS.hiddenAt;saveUserData();}
     // Aviso al salir (si hay permiso): todavía estás a tiempo de volver.
     try{if(!FOCUS.withered&&"Notification" in window&&Notification.permission==="granted")new Notification("🌱 ¡Tu árbol te necesita!",{body:"Vuelve en "+FOCUS_GRACE_SEC+" s o se marchitará",icon:"icons/icon-192.png",tag:"bosque"});}catch(e){}
     return;
@@ -2249,6 +2258,7 @@ document.addEventListener("visibilitychange",function(){
   if(FOCUS.hiddenAt){
     var away=Math.round((Date.now()-FOCUS.hiddenAt)/1000);FOCUS.hiddenAt=0;
     if(away>=FOCUS_GRACE_SEC&&!FOCUS.withered){FOCUS.withered=true;showToast("🥀 Tu árbol se ha marchitado: saliste "+away+" s de la app");}
+    if(DATA&&DATA.active){delete DATA.active.hiddenAt;if(FOCUS.withered)DATA.active.withered=true;saveUserData();}
     renderFocusPlant();
   }
 });
