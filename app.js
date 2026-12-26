@@ -522,6 +522,7 @@ async function socialInitAfterLogin(){
     if(!user){socialRenderPanel();return;}
     var users=Brain.getUsers(), name=(users[CURRENT]&&users[CURRENT].name)||(user.user_metadata&&user.user_metadata.name)||user.email.split("@")[0];
     await socialEnsureProfile(user,name,user.email);
+    socialReenviarPendientes();
     await socialLoadBlocks();
     await socialRefreshAll();
     await socialCheckNewPrayers();socialCheckNewKudos();
@@ -860,17 +861,34 @@ function renderStudyRoom(){
 // Si la BD aún no tiene las columnas subject/focus (SQL sin actualizar), dejamos de enviarlas
 var SHARE_NO_SUBJECT_FOCUS=false;
 async function socialShareSession(saved){
-  var sb=socialClient(); if(!sb||!SOCIAL.user||!DATA||!DATA.sharePresence)return;
+  if(!saved||!DATA||!DATA.sharePresence)return;
+  var sb=socialClient();
+  // Sin conexión (o la librería sin cargar) con cuenta: se apunta y se manda al volver la red (probador 26-12, historia 9)
+  if(!sb||!SOCIAL.user){if(!esInvitado()&&haySesionNube()&&!saved.pendShare){saved.pendShare=1;saveUserData();}return;}
   var payload={owner_id:SOCIAL.user.id,local_id:saved.id,bib_name:saved.bib,minutes:saved.min,date:saved.date,note:saved.note||null,offering:extrasOn()?saved.offering||null:null,verif:!!saved.verif,prod:saved.prod||null};
   if(!SHARE_NO_SUBJECT_FOCUS){payload.subject=saved.subject||null;payload.focus=(saved.focus==="ok"||saved.focus==="withered")?saved.focus:null;}
-  var res=await sb.from("shared_sessions").upsert(payload,{onConflict:"owner_id,local_id"});
+  var res;try{res=await sb.from("shared_sessions").upsert(payload,{onConflict:"owner_id,local_id"});}catch(e){res={error:e};}
   var err=res&&res.error;
   if(err&&!SHARE_NO_SUBJECT_FOCUS&&(err.code==="PGRST204"||/subject|focus|column/i.test(err.message||""))){
     SHARE_NO_SUBJECT_FOCUS=true;
     delete payload.subject;delete payload.focus;
-    await sb.from("shared_sessions").upsert(payload,{onConflict:"owner_id,local_id"});
+    try{res=await sb.from("shared_sessions").upsert(payload,{onConflict:"owner_id,local_id"});}catch(e){res={error:e};}
+    err=res&&res.error;
   }
+  if(err){if(!saved.pendShare){saved.pendShare=1;saveUserData();}return;}
+  if(saved.pendShare){delete saved.pendShare;saveUserData();}
 }
+// Sesiones de los últimos 7 días que no llegaron a subirse (estudió sin conexión): se reenvían
+function socialReenviarPendientes(){
+  if(!DATA||!DATA.sessions||!SOCIAL.user)return;
+  var lim=ymd(new Date(Date.now()-7*864e5));
+  DATA.sessions.filter(function(s){return s.pendShare&&s.date>=lim;}).forEach(function(s){socialShareSession(s);});
+}
+window.addEventListener("online",function(){
+  if(!CURRENT||esInvitado())return;
+  if(SOCIAL.user){socialReenviarPendientes();socialRefreshAll();return;}
+  if(haySesionNube())cargarSupabase().then(function(ok){if(ok)socialInitAfterLogin();});
+});
 async function socialLoadFriendSessions(){
   var sb=socialClient(); if(!sb||!SOCIAL.user)return;
   var ids=SOCIAL.friends.map(function(f){return f.profile.id;});

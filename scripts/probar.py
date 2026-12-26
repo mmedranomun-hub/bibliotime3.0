@@ -2796,6 +2796,56 @@ async def main():
                 fallo_rc.append(f"{fuera_s} s: no se pudo jugar: " + str(e)[:160])
             await c11.close()
         res["pruebas"]["recarga de la app con sesión en marcha: el árbol sigue vivo si estuvo fuera < 15 s, y si no se marchita diciendo por qué"] = True if not fallo_rc else "; ".join(fallo_rc)
+        # --- sesión estudiada sin conexión: llega a los amigos al volver la red (probador como usuario 26-12, historia 9, 🔴) ---
+        # Lucía (con cuenta y «Compartir tu actividad») estudia 30 min en el sótano de la biblioteca sin cobertura: la subida a
+        # shared_sessions falla. Cuando vuelve la conexión (evento «online»), la sesión debe subirse sola; antes se perdía y su
+        # amigo no la veía nunca.
+        fallo_off = []
+        c11, p11 = await nueva_pagina()
+        p11.on("pageerror", lambda e: fallo_off.append("error JS: " + str(e)[:200]))
+        await p11.add_init_script("""(function(){
+          try{localStorage.setItem('sb-jmqqfugqoeqihjgjcbhu-auth-token','{"user":{"id":"yo"}}');}catch(e){}
+          window.__offline=false;window.__subidas=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:new Date().toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;this.v=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(v){this.w=true;this.v=v;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this;
+            if(window.__offline)return Promise.resolve({data:null,error:{message:'TypeError: Failed to fetch'}}).then(a,b);
+            if(me.w&&me.t==='shared_sessions'&&me.v)window.__subidas.push(me.v);
+            var rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p11.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p11.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            await p11.evaluate("""()=>{if(typeof closeModal==='function')closeModal();DATA.sharePresence=true;saveUserData();window.__offline=true;
+              startStudyAt(-1);studyTimer.start-=30*60*1000;stopStudy(true);}""")
+            await p11.wait_for_timeout(500)
+            if await p11.evaluate("window.__subidas.length"):
+                fallo_off.append("la subida debería haber fallado sin conexión (prueba mal montada)")
+            await p11.evaluate("()=>{window.__offline=false;window.dispatchEvent(new Event('online'));}")
+            try:
+                await p11.wait_for_function("window.__subidas.some(v=>v&&v.minutes===30)", timeout=4000)
+            except Exception:
+                fallo_off.append("la sesión de 30 min estudiada sin conexión no se sube al volver la red: su amigo no la verá nunca")
+        except Exception as e:  # noqa
+            fallo_off.append("no se pudo jugar: " + str(e)[:160])
+        await c11.close()
+        res["pruebas"]["sesión estudiada sin conexión: se comparte sola con los amigos al volver la red"] = True if not fallo_off else "; ".join(fallo_off)
         # --- la ficha abierta por enlace no queda bajo la cabecera fija (Objetivo 8, visto en captura) ---
         # A 390×844, claro y oscuro: con /#bib=104-x&o=c la ficha entera y su × (≥ 44×44) quedan por debajo del borde
         # inferior de .topbar y dentro de la pantalla; y abrir otra chincheta después (toque normal) también.
