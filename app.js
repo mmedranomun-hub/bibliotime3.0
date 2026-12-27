@@ -3475,8 +3475,10 @@ window.addEventListener("DOMContentLoaded",function(){
   $("btnAddFriend").addEventListener("click",socialAddFriendFromInput);
   $("btnCopyFriendCode").addEventListener("click",function(){var c=$("friendCode").textContent;if(c&&c!=="—"&&c!=="SIN CONFIG"){navigator.clipboard.writeText(c);showToast("Código copiado");}});
   $("chkSharePresence").addEventListener("change",function(){
-    if(this.checked&&!confirm("Tus amigos verán en qué biblioteca estás, nunca tu ubicación exacta. Se apaga sola a las 4 horas o cuando cierre la biblioteca.\n\nTambién verán tus sesiones terminadas. ¿Activar?")){this.checked=false;return;}
+    if(this.checked&&!confirm("Tus amigos verán en qué biblioteca estás, nunca tu ubicación exacta. Se apaga sola a las 4 horas o cuando cierre la biblioteca.\n\nTambién verán tus sesiones terminadas, también las de hoy. ¿Activar?")){this.checked=false;return;}
     DATA.sharePresence=this.checked;saveUserData();socialHeartbeat();
+    // Lo estudiado hoy antes de encenderlo también les llega (probador 27-12, historia 1: el primer árbol de una invitada no lo veía nadie)
+    if(this.checked){var hoy=ymd();(DATA.sessions||[]).filter(function(s){return s.id&&s.date===hoy;}).forEach(function(s){socialShareSession(s);});}
     showToast(this.checked?(DATA.invisible?"Activado, pero tienes el modo invisible puesto":"Tus amigos verán la biblioteca donde estudias"):"Has dejado de compartir tu biblioteca");});
   $("chkInvisible").addEventListener("change",function(){
     DATA.invisible=this.checked;saveUserData();

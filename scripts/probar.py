@@ -2780,6 +2780,58 @@ async def main():
             fallo_kd.append("no se pudo jugar: " + str(e)[:160])
         await c10.close()
         res["pruebas"]["kudos recibidos: al abrir la app, quien estudió ve «👏 Lucía te ha dado kudos» sin buscarlo"] = True if not fallo_kd else "; ".join(fallo_kd)
+        # --- encender «Compartir tu actividad» comparte lo estudiado hoy (probador como usuario 27-12, historia 1, 🔴) ---
+        # Lucía llega invitada por Javi, se hacen amigos y planta su primer árbol (25 min) con el interruptor apagado (es lo
+        # que viene por defecto). Al encenderlo, la ventana dice «También verán tus sesiones terminadas»: la de hoy debe
+        # llegar a shared_sessions. Antes solo se compartían las sesiones terminadas DESPUÉS de encenderlo y Javi no veía nada.
+        fallo_sh = []
+        c12, p12 = await nueva_pagina()
+        p12.on("pageerror", lambda e: fallo_sh.append("error JS: " + str(e)[:200]))
+        p12.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        await p12.add_init_script("""(function(){
+          var hoy=new Date();window.__upserts=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'yo',addressee_id:'javi',status:'accepted',created_at:hoy.toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','update','delete'].forEach(function(m){Q.prototype[m]=function(){this.w=true;return this;};});
+          Q.prototype.upsert=function(v){this.w=true;if(this.t==='shared_sessions')window.__upserts.push(v);return this;};
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p12.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p12.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            r12 = await p12.evaluate("""async()=>{
+              if(typeof closeModal==='function')closeModal();
+              DATA.sharePresence=false;var c=document.getElementById('chkSharePresence');c.checked=false;
+              DATA.sessions.push({id:'primer-arbol',date:ymd(),min:25,sec:1500,bib:'Biblioteca Universidad de Navarra · Central',ts:Date.now(),verif:false,prod:null,note:'',offering:'',subject:null,focus:'ok'});
+              DATA.sessions.push({id:'de-ayer',date:ymd(new Date(Date.now()-864e5)),min:40,sec:2400,bib:'Biblioteca de Navarra',ts:Date.now()-864e5,verif:false,prod:null,note:'',offering:'',subject:null,focus:'ok'});
+              saveUserData();window.__upserts=[];
+              c.click();await new Promise(r=>setTimeout(r,600));
+              return {on:!!DATA.sharePresence,ids:window.__upserts.map(u=>u.local_id)};}""")
+            if not r12["on"]:
+                fallo_sh.append("el interruptor no se queda encendido")
+            elif "primer-arbol" not in r12["ids"]:
+                fallo_sh.append("al encender «Compartir tu actividad», la sesión de hoy (25 min, el primer árbol) no se comparte con los amigos: subidas " + str(r12["ids"]))
+            elif "de-ayer" in r12["ids"]:
+                fallo_sh.append("al encenderlo se comparten también sesiones de días anteriores (solo deben ir las de hoy)")
+        except Exception as e:  # noqa
+            fallo_sh.append("no se pudo jugar: " + str(e)[:160])
+        await c12.close()
+        res["pruebas"]["compartir actividad: al encenderlo, lo estudiado hoy (el primer árbol) llega a los amigos"] = True if not fallo_sh else "; ".join(fallo_sh)
         # --- el árbol no se marchita porque el móvil recargue la app (probador como usuario 26-12, historia 6, 🔴) ---
         # Javi estudia, sale 3 s a otra app y el sistema le recarga la página (iOS/Android lo hacen a menudo): al volver,
         # el árbol debe seguir vivo (la regla es «más de 15 s fuera»). Si estuvo fuera 40 s, sí se marchita y se le dice
