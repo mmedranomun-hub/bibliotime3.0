@@ -123,6 +123,51 @@ ejecutor (director) está pausado; el vigía gastó 3 de 4 vueltas sin poder lee
 ¿historia 8 hecha antes del 25-12?; ¿«Usuario ·» abiertas ≥ 7 o bajan?; ¿PR #21 fusionado (días desde el 23-12)?;
 ¿probar.py estable? Si la regla «no repetir» hace que el vigía se salte algo nuevo, deshacerla.
 
+## Revisión 2026-12-27 (optimizador, domingo 20:54)
+Tareas «Bibliomapa»: 3 activas de 8 (probador 11:44 y 17:44, vigía 9:22 y 19:22, optimizador). Director y guardián siguen
+pausados por Marcos desde el 22-11 (no se tocan); las 3 rutinas diarias antiguas, pausadas desde el 08-11.
+
+**Rendimiento (agente, 23-12 21:02 → 27-12 20:54):**
+| Tarea | Vueltas | ✅/⚠️/❌ | Qué movió |
+|---|---|---|---|
+| Probador | 8 (historias 8, 7, 4, 5, 6, 9, 10, 1) | 8/0/0 | 🔴 10 encontrados, 6 arreglados por él con prueba (≈108 pruebas); ninguna cifra de OBJETIVOS |
+| Vigía | 8 | 2/6/0 | solo 2 lecturas de la portada; 6 «sin cambios» con commit; sin cifras de tráfico desde el 15-12 |
+| Director/datos/SEO/exámenes | 0 (pausado) | — | todo igual desde el 22-12: 1013 horarios, 14 ciudades, 1522 páginas, 1115 ms, 93,8 KB |
+| Optimizador | 1 (23-12) | 1/0/0 | guías y backlog; cambios de tareas rechazados |
+
+Atrasados: Obj. 2 (Barcelona y Valencia sin aperturas 2026-27; 2 🔴 abiertos hacen que lo cargado se vea mal: festivos
+«Abierta» y horas especiales de exámenes que no cuentan; los exámenes empiezan hacia el 7-1), Obj. 7 (36 commits sin
+publicar, el más antiguo del 22-12: pasa de 7 días el 29-12; main parado desde el 20-12), Obj. 8 (141 visitas/semana, CTR
+0,5 %, sitemap sin enviar, 0 €; falta el informe semanal del 22-12), Obj. 6 (depende de Marcos). Cumplidos: 1 y 5.
+
+**3 causas de desperdicio:** (1) los hallazgos no tienen ejecutor: «Usuario ·» abiertas 7 → 27, 0 hechas por otro; los 🔴 de
+exámenes llevan 3 días abiertos; (2) el vigía gasta 6 de 8 vueltas en «sin cambios» con commit de documentación (engorda el
+PR #21) y no logra lo único que importa, la fusión; (3) las celdas «Hoy» de OBJETIVOS.md crecen con texto (filas 3, 4 y 8:
+2.800-6.600 caracteres) que cada tarea lee en cada vuelta, sin que se mueva ninguna cifra.
+
+**Comprobaciones del 23-12:** vigía con lectura real: a medias (2 de 8, solo portada) · una línea al día sin cambios: no
+(2 líneas y 2 commits al día) · historia 8 antes del 25-12: sí (24-12) · «Usuario ·» bajan: no (7 → 27) · PR #21: sin
+fusionar (17 → 36 commits) · probar.py: estable a solas; con dos a la vez falla suelta la prueba del minicronómetro. La regla
+«no repetir» no se saltó nada nuevo: se mantiene.
+
+**Aplicado:** nada en tareas ni en guías. Auto mode bloqueó el cambio de horario del vigía (update_trigger) y, por lo mismo,
+los cambios de las guías que equivaldrían a cambiar el comportamiento de las tareas. Quedan como propuestas para Marcos:
+1. **Probador, vuelta de las 17:44 hasta el 6-1:** jugar otra vez la historia 8 con el reloj en 1-1, 6-1 y 12-1 23:15 y arreglar
+   el siguiente trozo de los 🔴 de exámenes del BACKLOG, en orden: (a) festivos 1-1 y 6-1 con fuente BOE → «Festivo · horario
+   sin confirmar» y fuera de «Te recomiendo ahora»; (b) `cerrado` solo donde ya lo dicen los textos citados (Campus Sur UPM,
+   USC 1-1, Pablo de Olavide); (c) cierres pasada la medianoche + UMA General y Concepción Arenal; (d) municipales 24 h de
+   Valencia. Cada trozo < ~80 líneas con su prueba. Métrica: «Usuario ·» de exámenes abiertas 3 → ≤ 1 el 30-12.
+2. **Probador, tope de backlog:** con > 15 «Usuario ·» abiertas, como mucho 2 nuevas por vuelta. Métrica: abiertas ≤ 27.
+3. **Vigía:** solo a las 9:22, y sin commit ni línea de registro cuando nada cambia. Métrica: ≤ 3 líneas del vigía del 28 al
+   30-12, 0 commits sin dato.
+4. **OBJETIVOS.md, «Cómo elige el director»:** regla 1b (hasta el 7-1, primero los 🔴 de exámenes y festivos: un «Abierta»
+   falso antes que un «Cerrada» falso) y 1c (celdas «Hoy» ≤ 200 caracteres, el historial a METRICAS.md). Solo cuenta si
+   Marcos lanza el director.
+Descartado: una tarea nueva (sería un director bis y se saltaría la pausa).
+
+**Mirar el 30-12:** ¿aprobó Marcos alguna de las 4 propuestas o fusionó el PR #21?; si sigue igual, ¿los 🔴 de festivos
+siguen abiertos con el 1-1 encima?; vigía: vueltas con lectura real; «Usuario ·» abiertas (hoy 27); probar.py estable.
+
 ## Registro de ejecuciones
 Formato: `AAAA-MM-DD HH:MM · quién · objetivo(s) · resultado (✅ subido / ⚠️ a medias / ❌ falló) · commit · métrica que movió`
 
@@ -473,3 +518,4 @@ Formato: `AAAA-MM-DD HH:MM · quién · objetivo(s) · resultado (✅ subido / �
 - 2026-12-27 11:44 · probador · historia 10 (Accesibilidad: Lucía en Pamplona solo con teclado —bienvenida, apunta y comparte «Anatomía II», estudia 26 min y valora— y con zoom y letra al 200 %; Javi en Madrid con lector de pantalla —árbol de accesibilidad de cada vista— y «reducir movimiento», reza por el examen; Supabase simulado compartido con las reglas de supabase_social.sql) · hallazgos 🔴1 🟠3 🟡3 💡1 · informe docs/informes/usuario-2026-12-27.md · 0 errores JS, 0 rechazos; bienvenida con 10 teclas; 51 Tab hasta «Agenda» por las chinchetas; 🔴 arreglado (los días de la Agenda y «Próximos» eran `<div>` sin foco: con teclado o lector no se podía apuntar un examen; ahora `role="button"`, fecha en `aria-label`, Enter/Espacio), prueba nueva en probar.py (con el app.js de antes falla por ese motivo, ahora pasa; todas las pruebas bien, carga CPU 4× 590 ms, 1 medida); caché v174; 3 tareas «Usuario ·» nuevas en BACKLOG «Siguientes» (chinchetas en el orden de Tab, botones e interruptores mudos, zoom 200 %)
 - 2026-12-27 17:44 · probador · historia 1 (Primera vez llegando por la invitación de un amigo: Javi en Madrid —con cuenta y compartiendo— manda «📨 Invitar a amigos» por WhatsApp; Lucía en Pamplona abre el enlace por primera vez, bienvenida, pega el código, crea la cuenta, Javi acepta, estudia 25 min y planta su primer árbol; Supabase simulado compartido con las reglas de supabase_social.sql) · hallazgos 🔴1 🟠3 🟡2 💡1 · informe docs/informes/usuario-2026-12-27.md (vuelta 2) · 0 errores JS, 0 rechazos; 22 toques del enlace a que Javi vea el árbol; 🔴 arreglado (encender «Compartir tu actividad» no subía lo estudiado hoy: Javi no veía nunca el primer árbol; ahora se suben las sesiones de hoy y la ventana lo dice), prueba nueva en probar.py (con el app.js de antes falla por ese motivo, ahora pasa; todas las pruebas bien; un fallo suelto de «minicronómetro rebota» con dos probar.py a la vez no se repitió a solas); caché v175; 2 tareas «Usuario ·» nuevas en BACKLOG «Siguientes» («Configura Supabase» al pegar el código sin cuenta; enlace de invitación sin código y bienvenida sin «me han invitado») y ampliada la del 23-12 «Al hacerte amigo… no ve nada tuyo»
 - 2026-12-27 19:22 · vigía del dominio · Objetivos 7 y 8 (sin cambios desde 27-12 09:22: portada y www iguales a main —copia de las 08:23 UTC—, robots sin leer por permiso del lector · 35 commits sin publicar, el más antiguo ~128 h —7 días el 29-12—, PR #21 abierto; sin cifras nuevas) · ⚠️ · informe docs/informes/dominio-2026-12-27.md (vuelta de la tarde) · sin tareas nuevas; sin aviso (<48 h)
+- 2026-12-27 21:10 · optimizador · revisión 2026-12-27 (sección «Revisión 2026-12-27» arriba) · ⚠️ · sin cambios en tareas ni guías (bloqueados por auto mode); 4 propuestas para Marcos · activas 3/8, director y guardián en pausa de Marcos
