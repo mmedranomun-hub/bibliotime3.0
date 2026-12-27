@@ -2648,7 +2648,10 @@ function renderCal(){
     if(fevs.length)evs=evs.concat(fevs);
     cell.innerHTML='<div class="dnum">'+dn+'</div><div class="evlist">'+txts+'</div>'+(evs.length>2?'<span class="more">+'+(evs.length-2)+'</span>':'')+
       (evs.length?'<div class="evdots" aria-label="'+evs.length+' evento'+(evs.length>1?'s':'')+'">'+dots+'</div>':'');
-    (function(k){cell.addEventListener("click",function(){openDayModal(k);});})(key);
+    // Con teclado y lector de pantalla: el día se enfoca con Tab, dice su fecha y se abre con Enter o Espacio
+    cell.tabIndex=0;cell.setAttribute("role","button");
+    cell.setAttribute("aria-label",dn+" de "+MESES[m]+(key===todayStr?", hoy":"")+(evs.length?", "+evs.length+" evento"+(evs.length>1?"s":"")+": "+evs.map(function(ev){return ev.title;}).join(", "):""));
+    (function(k){cell.addEventListener("click",function(){openDayModal(k);});pulsableConTeclado(cell);})(key);
     grid.appendChild(cell);
   }
   if(typeof actualizarBadge==="function")actualizarBadge();
@@ -2680,8 +2683,10 @@ function renderCalProx(){
     return '<div class="prox-item ev-'+it.ev.type+'-txt" data-k="'+it.k+'"><div class="pd"><b>'+it.f.getDate()+'</b><small>'+DS[it.f.getDay()]+'</small></div>'+
       '<div class="pt"><b>'+escapeHTML(it.ev.title)+'</b><small>'+(TIPO[it.ev.type]||"")+' · '+cuando+(it.ev.shared?' · 👥':'')+'</small></div>'+(it.ev.type==="examen"&&it.ev.shared?prayCountMine(it.ev.id):'')+'</div>';
   }).join("");
-  el.querySelectorAll(".prox-item").forEach(function(x){x.addEventListener("click",function(){openDayModal(x.dataset.k);});});
+  el.querySelectorAll(".prox-item").forEach(function(x){x.tabIndex=0;x.setAttribute("role","button");x.addEventListener("click",function(){openDayModal(x.dataset.k);});pulsableConTeclado(x);});
 }
+// Enter o Espacio en un elemento con role="button" que no es <button> hace lo mismo que el clic
+function pulsableConTeclado(el){el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click();}});}
 // La ventana de un día (openDayModal: añadir y borrar eventos) → app-extra.js
 
 /* ===================== PERFIL ===================== */

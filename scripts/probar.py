@@ -1815,6 +1815,24 @@ PRUEBAS = [
       $('evTitle').value='Examen prueba';$('evAdd').click();await new Promise(r=>setTimeout(r,200));
       var ok=(DATA.events[k]||[]).some(e=>e.title==='Examen prueba');renderStudy();
       return ok && $('examChip').innerText.indexOf('Examen prueba')>=0 || 'no aparece el examen';"""),
+    # Probador como usuario 27-12 (historia 10, 🔴): solo con teclado (o lector de pantalla) no se podía abrir ningún día de
+    # la Agenda ni un examen de «Próximos»: eran <div> con clic, sin foco ni rol, así que no había forma de apuntar un examen.
+    ("agenda con teclado: los días y «Próximos» se enfocan, se anuncian y abren con Enter", """
+      closeModal();goView('cal');calRef=new Date();renderCal();
+      var c=[...document.querySelectorAll('#calGrid .cal-cell:not(.empty)')],f=[];
+      if(!c.length)return 'sin días en la cuadrícula';
+      if(c.some(x=>x.tabIndex<0))f.push('hay días que no se pueden enfocar con Tab');
+      if(c.some(x=>x.getAttribute('role')!=='button'))f.push('los días no tienen role="button"');
+      var hoy=document.querySelector('#calGrid .cal-cell.today');
+      if(!hoy||!/de [a-z]+/.test(hoy.getAttribute('aria-label')||''))f.push('el día de hoy no dice su fecha al lector («'+(hoy&&hoy.getAttribute('aria-label'))+'»)');
+      if(hoy){hoy.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await new Promise(r=>setTimeout(r,250));
+        if(!$('evTitle'))f.push('Enter en un día no abre la ventana para añadir');closeModal();}
+      var p=document.querySelector('#calProx .prox-item');
+      if(p){if(p.tabIndex<0||p.getAttribute('role')!=='button')f.push('los exámenes de «Próximos» no se pueden enfocar');
+        else{p.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));await new Promise(r=>setTimeout(r,250));
+          if(!$('evTitle'))f.push('Espacio en un examen de «Próximos» no abre su día');closeModal();}}
+      else f.push('sin exámenes en «Próximos» para probar (la prueba anterior apunta uno)');
+      goView('map');return !f.length||f.join('; ');"""),
     ("agenda: aviso «🙏 N amigos rezan por tu examen de mañana» solo con rezos reales", """
       goView('cal');var m=new Date();m.setDate(m.getDate()+1);var k=ymd(m),el=$('calRezos'),t=()=>el.innerText;
       var oc=socialClient,ou=SOCIAL.user,opc=SOCIAL.prayerCounts,opm=SOCIAL.prayedByMe,filas=[],fallo=false;
