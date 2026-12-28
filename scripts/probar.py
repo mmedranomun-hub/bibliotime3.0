@@ -2832,6 +2832,58 @@ async def main():
             fallo_sh.append("no se pudo jugar: " + str(e)[:160])
         await c12.close()
         res["pruebas"]["compartir actividad: al encenderlo, lo estudiado hoy (el primer árbol) llega a los amigos"] = True if not fallo_sh else "; ".join(fallo_sh)
+        # --- bloquear a un amigo rompe la amistad (probador como usuario 28-12, historia 3, 🔴) ---
+        # Lucía bloquea a Javi (amigo aceptado) con ⋯ → «Bloquear». El bloqueo solo filtraba lo que ve ella: la amistad seguía
+        # aceptada y Javi seguía viendo en qué biblioteca está ahora, sus sesiones y sus exámenes. Debe borrarse la amistad.
+        fallo_bl = []
+        c13, p13 = await nueva_pagina()
+        p13.on("pageerror", lambda e: fallo_bl.append("error JS: " + str(e)[:200]))
+        p13.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        await p13.add_init_script("""(function(){
+          var hoy=new Date();
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:hoy.toISOString()}],user_blocks:[]};
+          window.__T=T;
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.op='select';this.v=null;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(v){this.op=m;this.v=v;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,tab=T[me.t]||(T[me.t]=[]);
+            var rows=tab.filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            // solo se pueden borrar amistades en las que participas (RLS «friendships delete participant»)
+            if(me.op==='delete'){rows.forEach(function(r){if(me.t!=='friendships'||r.requester_id==='yo'||r.addressee_id==='yo')tab.splice(tab.indexOf(r),1);});rows=[];}
+            else if(me.op==='insert'){(Array.isArray(me.v)?me.v:[me.v]).forEach(function(v){tab.push(v);});rows=[];}
+            else if(me.op!=='select')rows=[];
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.op==='select'?rows:null),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p13.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p13.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            r13 = await p13.evaluate("""async()=>{
+              if(typeof closeModal==='function')closeModal();
+              await cargarExtra();await bloquearUsuario('javi','Javi');await new Promise(r=>setTimeout(r,600));
+              return {bloq:window.__T.user_blocks.length,amist:window.__T.friendships.length,amigos:SOCIAL.friends.length};}""")
+            if not r13["bloq"]:
+                fallo_bl.append("el bloqueo no se guarda en user_blocks")
+            if r13["amist"]:
+                fallo_bl.append("bloquear a un amigo no rompe la amistad: el bloqueado sigue viendo en qué biblioteca estás, tus sesiones y tus exámenes")
+            elif r13["amigos"]:
+                fallo_bl.append("tras bloquear, el bloqueado sigue en SOCIAL.friends")
+        except Exception as e:  # noqa
+            fallo_bl.append("no se pudo jugar: " + str(e)[:160])
+        await c13.close()
+        res["pruebas"]["bloquear a un amigo rompe la amistad: deja de ver tu biblioteca, tus sesiones y tus exámenes"] = True if not fallo_bl else "; ".join(fallo_bl)
         # --- el árbol no se marchita porque el móvil recargue la app (probador como usuario 26-12, historia 6, 🔴) ---
         # Javi estudia, sale 3 s a otra app y el sistema le recarga la página (iOS/Android lo hacen a menudo): al volver,
         # el árbol debe seguir vivo (la regla es «más de 15 s fuera»). Si estuvo fuera 40 s, sí se marchita y se le dice

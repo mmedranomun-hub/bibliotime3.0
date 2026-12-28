@@ -61,13 +61,23 @@ async function enviarDenuncia(type,id,ownerId,name,reason,comment){
 async function bloquearUsuario(id,name){
   if(ugcNeedLogin()||!id)return;
   if(id===SOCIAL.user.id){showToast("No puedes bloquearte a ti");return;}
-  if(!confirm("¿Bloquear a "+(name||"este usuario")+"? Dejarás de ver sus publicaciones, comentarios, sesiones, ranking y ubicación. Puedes desbloquearlo en Ajustes."))return;
+  if(!confirm("¿Bloquear a "+(name||"este usuario")+"? Dejaréis de ser amigos: no verá dónde estudias, tus sesiones ni tus exámenes. Tú dejarás de ver sus publicaciones, comentarios, sesiones, ranking y ubicación. Puedes desbloquearlo en Ajustes."))return;
   SOCIAL.blocked[id]={name:name||"",pend:true};blocksSave();
   closeModal();applyBlocks();
   showToast("Has bloqueado a "+(name||"este usuario"));
   var sb=socialClient(); if(!sb)return;
   var r=await sb.from("user_blocks").insert({blocker_id:SOCIAL.user.id,blocked_id:id});
   if((!r.error||r.error.code==="23505")&&SOCIAL.blocked[id]){delete SOCIAL.blocked[id].pend;blocksSave();}
+  await cortarAmistad(id);
+}
+// Bloquear también rompe la amistad (y las solicitudes): el bloqueo solo filtra lo que ves tú, y mientras
+// la amistad siguiera aceptada, el bloqueado seguía viendo tu biblioteca y tus sesiones (probador 28-12, historia 3).
+async function cortarAmistad(id,sinRefrescar){
+  var sb=socialClient(); if(!sb||!SOCIAL.user||!id)return;
+  var me=SOCIAL.user.id;
+  await sb.from("friendships").delete().eq("requester_id",me).eq("addressee_id",id);
+  await sb.from("friendships").delete().eq("requester_id",id).eq("addressee_id",me);
+  if(!sinRefrescar&&typeof socialRefreshAll==="function")socialRefreshAll();
 }
 async function desbloquearUsuario(id){
   if(!SOCIAL.user||!SOCIAL.blocked[id])return;

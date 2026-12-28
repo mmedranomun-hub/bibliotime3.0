@@ -687,6 +687,7 @@ async function socialLoadBlocks(){
     if(nuevo[id]||!antes[id].pend)return;
     nuevo[id]=antes[id];
     sb.from("user_blocks").insert({blocker_id:SOCIAL.user.id,blocked_id:id}).then(function(r){if(!r.error||r.error.code==="23505"){if(SOCIAL.blocked[id]){delete SOCIAL.blocked[id].pend;blocksSave();}}});
+    if(typeof cortarAmistad==="function")cortarAmistad(id);
   });
   if(faltan.length){var pr=await sb.from("profiles").select("id,name").in("id",faltan);if(!pr.error)(pr.data||[]).forEach(function(p){if(nuevo[p.id])nuevo[p.id].name=p.name||"";});}
   SOCIAL.blocked=nuevo;blocksSave();
@@ -751,6 +752,8 @@ async function socialLoadFriends(){
   var fs=await sb.from("friendships").select("*").or("requester_id.eq."+me+",addressee_id.eq."+me).order("created_at",{ascending:false});
   if(fs.error){console.warn(fs.error);return;}
   var rows=fs.data||[];
+  // amistades o solicitudes con alguien bloqueado (bloqueado antes de que bloquear rompiera la amistad, o que vuelve a pedirla): fuera
+  rows=rows.filter(function(r){var o=r.requester_id===me?r.addressee_id:r.requester_id;if(!isBlocked(o))return true;if(typeof cortarAmistad==="function")cortarAmistad(o,true);return false;});
   var ids=[]; rows.forEach(function(r){ids.push(r.requester_id===me?r.addressee_id:r.requester_id);});
   ids=[...new Set(ids)];
   var profs=[];
