@@ -62,7 +62,18 @@ peticiones van debajo en una sola línea.
 
 Lectura con datos (22-12-2026): ~650 visitantes/mes → los anuncios no compensan todavía; la palanca es el CTR de
 Google (0,5 %) y el pico de exámenes de enero. Escalera de monetización acordada: `docs/CRECIMIENTO.md` §6.
-Investigación de negocio con fuentes: pendiente (lunes).
+**Investigación de negocio (lunes 28-12-2026).**
+- *AdSense en webs educativas:* RPM medio 10-30 $ por 1.000 páginas vistas y CPC 1-4 $, según un blog de proveedor SEO
+  (Ranktracker, 24-1-2025); son cifras genéricas/EE. UU., **sin dato para España** (suele ser menor). Con ~1.000-2.000
+  páginas vistas/mes (dic. 2026) serían como mucho 10-60 $/mes. Fuente: https://www.ranktracker.com/es/blog/how-much-do-educational-websites-earn-with-adsense/
+  y https://www.ranktracker.com/es/blog/adsense-revenue-by-niche-how-much-can-you-earn/
+- *Cómo monetiza Forest:* gratis con anuncios fuera de las sesiones; suscripción Plus 5,99 $/mes o 35,99 $/año (EE. UU.,
+  desde dic. 2025; el Pro de pago único ya no se vende); cristales 0,99-21,99 $; árboles reales solo en Plus.
+  Fuente: https://makeheadway.com/blog/forest-app-review/ (reseña de un competidor, act. 1-12-2026). AppGoblin estima
+  50 M descargas Android y «100 K $+/mes», 46 % compras · 54 % anuncios (estimación, no dato oficial):
+  https://appgoblin.info/apps/cc.forestapp
+- *Conclusión:* freemium con suscripción y cosméticos, anuncios nunca dentro del estudio. Siguiente lunes: qué piden las
+  universidades / colegios mayores para licenciar una app de estudio, o Studyverse.
 
 ## 4. Informe del vigía
 `docs/informes/dominio-AAAA-MM-DD.md` (uno por día; la vuelta de la tarde añade al de la mañana): estado de las
