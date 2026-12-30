@@ -893,9 +893,18 @@ function mostrarStory(nombre,color,slides,id){
     '<div class="sv-body"></div><div class="sv-foot"></div><div class="sv-tap izq"></div><div class="sv-tap der"></div>';
   document.body.appendChild(o);
   STORIES.slides=slides;STORIES.owner=id;STORIES.slide=0;
-  o.querySelector(".sv-tap.izq").addEventListener("click",function(){irSlide(STORIES.slide-1);});
-  o.querySelector(".sv-tap.der").addEventListener("click",function(){irSlide(STORIES.slide+1);});
-  o.querySelector(".sv-body").addEventListener("dblclick",function(e){var sl=STORIES.slides[STORIES.slide];if(sl&&sl.ses)kudosDoble(e,sl.ses.local_id,sl.ses.owner_id);});
+  // Las zonas de toque (.sv-tap) tapan toda la tarjeta (.sv-body no recibe toques): en la sesión de un amigo, un toque
+  // espera 280 ms por si llega el segundo; dos toques = kudos a ESA sesión, sin pasar de tarjeta (probador 30-12, historia 4)
+  var lado=function(d){return function(e){
+    var sl=STORIES.slides[STORIES.slide],amigo=!!(sl&&sl.ses&&STORIES.owner!=="yo");
+    if(STORIES.tapT){clearTimeout(STORIES.tapT);STORIES.tapT=null;
+      if(amigo){kudosDoble(e,sl.ses.local_id,sl.ses.owner_id);var kb=o.querySelector(".sv-kudos");if(kb){kb.classList.add("on","pop");kb.textContent="👏 Kudos dados";}}
+      return;}
+    if(!amigo){irSlide(STORIES.slide+d);return;}
+    STORIES.tapT=setTimeout(function(){STORIES.tapT=null;irSlide(STORIES.slide+d);},280);
+  };};
+  o.querySelector(".sv-tap.izq").addEventListener("click",lado(-1));
+  o.querySelector(".sv-tap.der").addEventListener("click",lado(1));
   document.addEventListener("keydown",teclaStory);
   irSlide(0);
 }
@@ -924,7 +933,7 @@ function irSlide(n){
    la hoja de compartir, sigas en la misma tarjeta. Tocar los lados o las flechas sigue avanzando como siempre. */
 function pausarStory(){clearTimeout(STORIES.timer);var i=document.querySelector("#storyViewer .sv-bars span.activa i");if(i)i.style.animationPlayState="paused";}
 function teclaStory(e){if(e.key==="Escape")cerrarStory();else if(e.key==="ArrowRight")irSlide(STORIES.slide+1);else if(e.key==="ArrowLeft")irSlide(STORIES.slide-1);}
-function cerrarStory(){clearTimeout(STORIES.timer);var o=$("storyViewer");if(o)o.remove();document.removeEventListener("keydown",teclaStory);renderStories();}
+function cerrarStory(){clearTimeout(STORIES.timer);clearTimeout(STORIES.tapT);STORIES.tapT=null;var o=$("storyViewer");if(o)o.remove();document.removeEventListener("keydown",teclaStory);renderStories();}
 
 /* ----- Tips para estudiar mejor, en baraja vertical (como TikTok). TIPS también lo usa la bienvenida diaria ----- */
 var TIPS=[

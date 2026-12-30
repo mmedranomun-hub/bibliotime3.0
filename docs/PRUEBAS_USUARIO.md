@@ -9,6 +9,9 @@ exámenes, las sesiones de estudio… y hazme reportes de cómo se puede mejorar
   (1.º de Medicina en Pamplona, nueva) y Javi (opositor en Madrid, lleva un mes). Dos contextos de navegador con
   un **Supabase simulado compartido** (mismo objeto en memoria con las reglas RLS de `supabase/supabase_social.sql`:
   amistad aceptada para ver, rezos solo de amigos…), porque desde la nube no se toca Supabase de producción.
+  Desde el 30-12 está hecho en `scripts/supabase_simulado.py` (servidor del repo + «supabase-js» falso + `ruta` de
+  Playwright con Leaflet/markercluster en local): `S.servir(puerto)`, `await pg.route("**/*", S.ruta)` y mirar `S.DB` y
+  `S.RECHAZOS`. Si una regla del SQL cambia, cámbiala también allí.
 - Se juega **una historia distinta cada vuelta** (rota por la lista) y se cronometra cada paso. Se anotan:
   errores de JS, pasos que no se entienden, botones que no hacen nada, textos cortados, cosas que tardan > 1 s,
   momentos sin recompensa donde debería haberla, y lo que un amigo NO ve aunque debería.

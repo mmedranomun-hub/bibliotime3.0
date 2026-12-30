@@ -2780,6 +2780,63 @@ async def main():
             fallo_kd.append("no se pudo jugar: " + str(e)[:160])
         await c10.close()
         res["pruebas"]["kudos recibidos: al abrir la app, quien estudió ve «👏 Lucía te ha dado kudos» sin buscarlo"] = True if not fallo_kd else "; ".join(fallo_kd)
+        # --- kudos con doble toque en la historia de un amigo (probador como usuario 30-12, historia 4, 🔴) ---
+        # Javi ha compartido dos sesiones hoy; Lucía abre su historia en la barra de Amigos y toca dos veces la tarjeta,
+        # como dice el pie «o toca dos veces». Debe darle kudos a ESA sesión y seguir en ella. Antes .sv-body tenía
+        # pointer-events:none y las zonas de toque .sv-tap tapaban toda la tarjeta: el primer toque pasaba a la siguiente
+        # sesión, el segundo cerraba la historia y no se daba ningún kudos.
+        fallo_sv = []
+        c13, p13 = await nueva_pagina()
+        p13.on("pageerror", lambda e: fallo_sv.append("error JS: " + str(e)[:200]))
+        await p13.add_init_script("""(function(){
+          var hoy=new Date(), d=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+          window.__ins=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:hoy.toISOString()}],
+            shared_sessions:[{owner_id:'javi',local_id:'s1',bib_name:'Biblioteca Nacional de España',minutes:72,date:d,created_at:new Date(hoy-3600e3).toISOString()},
+                             {owner_id:'javi',local_id:'s2',bib_name:'Biblioteca Nacional de España',minutes:50,date:d,created_at:hoy.toISOString()}],
+            kudos:[]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='gte')return String(r[c])>=String(v);
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          Q.prototype.insert=function(b){this.w=true;if(this.t==='kudos'){window.__ins.push(b);T.kudos.push(b);}return this;};
+          ['upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(){this.w=true;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in'||m==='gte')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p13.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p13.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            await p13.evaluate("()=>{if(typeof closeModal==='function')closeModal();goView('friends');}")
+            await p13.wait_for_function("[...document.querySelectorAll('#storiesBar .story')].some(b=>/Javi/.test(b.innerText))", timeout=5000)
+            await p13.evaluate("()=>{[...document.querySelectorAll('#storiesBar .story')].find(b=>/Javi/.test(b.innerText)).click();}")
+            await p13.wait_for_selector("#storyViewer", timeout=3000)
+            await p13.wait_for_timeout(300)
+            antes = await p13.evaluate("STORIES.slide")
+            await p13.mouse.dblclick(300, 400)  # dos toques seguidos en la tarjeta (lado derecho)
+            await p13.wait_for_timeout(900)
+            ins = await p13.evaluate("window.__ins")
+            estado = await p13.evaluate("document.getElementById('storyViewer')?STORIES.slide:'cerrada'")
+            if not any(k.get("session_local_id") == "s1" for k in ins):
+                fallo_sv.append(f"el doble toque no da kudos a la sesión que se ve (kudos enviados: {ins}; historia tras el doble toque: {estado})")
+            if estado != antes:
+                fallo_sv.append(f"el doble toque cambia de tarjeta o cierra la historia (antes en la {antes}, después: {estado})")
+        except Exception as e:  # noqa
+            fallo_sv.append("no se pudo jugar: " + str(e)[:160])
+        await c13.close()
+        res["pruebas"]["kudos con doble toque en la historia de un amigo: da kudos a esa sesión y no pasa de tarjeta ni la cierra"] = True if not fallo_sv else "; ".join(fallo_sv)
         # --- encender «Compartir tu actividad» comparte lo estudiado hoy (probador como usuario 27-12, historia 1, 🔴) ---
         # Lucía llega invitada por Javi, se hacen amigos y planta su primer árbol (25 min) con el interruptor apagado (es lo
         # que viene por defecto). Al encenderlo, la ventana dice «También verán tus sesiones terminadas»: la de hoy debe
