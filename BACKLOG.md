@@ -13,6 +13,27 @@ Fuentes de las ideas: informes de investigación del 2026-10-08 (Strava, y Catho
 MassTimes.org / misas.org).
 
 ## Siguientes
+### 🔴 Exámenes (hasta el 31-1-2027, en este orden; optimizador 30-12)
+Trozos de las tareas «Usuario ·» de festivos, horas de exámenes, salas sin ficha y presencia de noche (más abajo, con todos
+los casos y fuentes). Cada trozo: < ~80 líneas, primero su prueba en `scripts/probar.py` (que falle con el código de
+ahora), solo con datos y fuentes ya citados en la tarea. Al hacer uno, márcalo aquí y amplía la tarea madre.
+- [ ] Exámenes · a) `semana`/`dias` con cierres pasada la medianoche (`["09:00","02:00"]`) y su `semana` en UMA General y
+  Concepción Arenal desde las fuentes citadas. Prueba: 2027-01-12 23:15 → `estadoBib` verdadero para las dos; 2026-12-24
+  17:30 → falso para la General
+- [ ] Exámenes · b) las cinco municipales 24 h de Valencia con `semana` 00:00-24:00 en su periodo. Prueba: 2026-12-26
+  23:30 → verdadero para «Biblioteca Municipal Carola Reig Salvà»
+- [ ] Exámenes · c) una entrada de `EXAMENES` con `semana` completa vale también en bibliotecas sin horario normal
+  (María Zambrano UCM; Sala Búho UAM hasta la 1:00). Prueba: 2027-01-11 23:15 → verdadero para las dos
+- [ ] Exámenes · d) una sesión en marcha de < 4 h no apaga la presencia por «cerrada» si la biblioteca tiene una entrada
+  de `EXAMENES` vigente hoy; si aun así no se comparte, decirlo en el minicronómetro. Prueba: 2027-01-02 23:30 en la
+  Carola Reig con `DATA.sharePresence` → `presenciaPermitida()` verdadero
+- [ ] Exámenes · e) 6-1 (Reyes, fiesta nacional del BOE): sin fuente para ese día, «Festivo · horario sin confirmar» y
+  fuera de «Te recomiendo ahora»; `cerrado` 2027-01-06 donde ya lo dicen los textos citados (Campus Sur y ETSI
+  Agronómica UPM). Prueba: 2027-01-06 11:30 → `estadoBib` falso para Campus Sur UPM
+- [ ] Exámenes · f) salas de exámenes sin ficha (`bib: null`): sección «También abren en exámenes (sin ficha en el mapa)»
+  con el chip «📚 Temporada de exámenes» y línea «🌙 De noche en exámenes: …» en la tarjeta «todas cerradas»
+
+### Resto
 - [ ] Usuario · Arranque automático de la sesión en la biblioteca equivocada (informe docs/informes/usuario-2026-12-22.md, 🟠 1): en `startStudyCurrent`, arrancar solo si la más cercana a ≤ 400 m es la única en ese radio y la habitual no está a ≤ 1 km; si no, `elegirLugarEstudio()` con la más cercana arriba. Y que «En Biblioteca …» (`#studyPlace`) durante la sesión sea un botón «cambiar» que corrija `studyTimer.bibIndex`
 - [ ] Usuario · Sin ubicación la app supone Pamplona (🟠 2 del 22-12): en `elegirLugarEstudio()` sin `__userPos` ni habitual no listar bibliotecas (solo «🏠 En casa», «📍 Usar mi ubicación», «🔎 Buscar mi biblioteca») y cambiar «No estás junto a ninguna biblioteca» por «No sé dónde estás»; revisar `enMiZona` por defecto
 - [ ] Usuario · Bienvenida «2 de 3»: cambiar el `<select>` de 2.625 bibliotecas (orden de los datos, sin ciudad) por un buscador «Escribe tu biblioteca o tu ciudad» con resultados «Nombre · Ciudad» (🟠 3 del 22-12)

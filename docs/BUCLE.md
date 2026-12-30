@@ -168,6 +168,57 @@ Descartado: una tarea nueva (sería un director bis y se saltaría la pausa).
 **Mirar el 30-12:** ¿aprobó Marcos alguna de las 4 propuestas o fusionó el PR #21?; si sigue igual, ¿los 🔴 de festivos
 siguen abiertos con el 1-1 encima?; vigía: vueltas con lectura real; «Usuario ·» abiertas (hoy 27); probar.py estable.
 
+## Revisión 2026-12-30 (optimizador, miércoles 20:54)
+Tareas «Bibliomapa»: 3 activas de 8 (probador 11:44 y 17:44, vigía 9:22 y 19:22, optimizador). Director y guardián siguen
+pausados por Marcos desde el 22-11 (no se tocan); las 3 rutinas diarias antiguas, pausadas desde el 08-11.
+
+**Rendimiento (agente, 27-12 21:00 → 30-12 21:00):**
+| Tarea | Vueltas | ✅/⚠️/❌ | Qué movió |
+|---|---|---|---|
+| Probador | 6 (historias 2, 3, 8, 7, 4, 5) | 6/0/0 | 6 🔴: 3 arreglados por él con prueba (bloquear rompe la amistad, doble toque da kudos, racha pasada la medianoche); `scripts/supabase_simulado.py` nuevo; ninguna cifra de OBJETIVOS |
+| Vigía | 6 | 0/6/0 | 0 lecturas de la web (permiso del lector); solo cuenta commits (37 → 48); 6 commits de documentación |
+| Director/datos/SEO/exámenes | 0 (pausado) | — | todo igual desde el 22-12: 1013 horarios, 14 ciudades, 1522 páginas, 1115 ms, 93,8 KB |
+| Optimizador | 1 (27-12) | 0/1/0 | 4 propuestas, ninguna aplicada |
+
+Atrasados: Obj. 2 (Barcelona y Valencia sin aperturas 2026-27; 3 🔴 de exámenes/festivos abiertos desde el 24-12 —el 1-1
+llega sin arreglo, los exámenes empiezan hacia el 7-1—), Obj. 7 (49 commits sin publicar, el más antiguo > 8 días; main
+parado desde el 20-12; Marcos no fusionó en la fecha que pidió, el 30-12), Obj. 8 (sitemap sin enviar, 0 €, sin cifras desde
+el 15-12), Obj. 6 (depende de Marcos). Cumplidos: 1 y 5.
+
+**3 causas de desperdicio:** (1) los hallazgos no tienen ejecutor: «Usuario ·» abiertas 27 → 35, 0 cerradas por otro; los
+🔴 de exámenes se reencuentran y se amplían, pero «no son arreglos pequeños» y nadie los parte; (2) el vigía no aporta: 6
+vueltas, 0 lecturas, 0 cifras, y sus commits son la mitad de los del periodo; (3) el PR crece en vez de publicarse (+13
+commits, 7 solo de documentación): los 3 arreglos reales no llegan a ningún usuario.
+
+**Comprobaciones del 27-12:** Marcos no aprobó ninguna propuesta ni fusionó el PR #21 · 🔴 de festivos y exámenes: siguen
+abiertos · vigía: 0 de 6 vueltas con lectura real · «Usuario ·» abiertas 27 → 35 · probar.py estable (3 vueltas con código,
+todas en verde).
+
+**Intentado y bloqueado:** update_trigger del vigía (solo a las 9:22) rechazado otra vez por auto mode («Cowork Scheduled
+Task Write»). Por eso no se intentan los cambios de prompt y no se mete por las guías lo mismo (que el vigía no haga commit
+sin dato, que la vuelta de la tarde del probador arregle en vez de explorar): sería conseguir por otra vía lo bloqueado.
+
+**Aplicado (solo documentos, dentro de lo que este optimizador puede ordenar):**
+- `BACKLOG.md`: bloque «🔴 Exámenes» al principio de `## Siguientes`, con las 4 tareas madre partidas en 6 trozos de
+  < ~80 líneas, cada uno con su prueba ya escrita (a–f). Por qué: llevan 6 días abiertas porque nadie las partía; así las
+  puede coger quien ejecute (el director si Marcos lo lanza, el probador si le cabe un 🔴 pequeño, o Marcos). Métrica: trozos
+  hechos (hoy 0/6).
+- `docs/OBJETIVOS.md` «Cómo elige el director»: regla 1b (hasta el 31-1, primero el bloque «🔴 Exámenes») y 1c (celdas
+  «Hoy» ≤ 200 caracteres). Celdas recortadas de ~22.500 a ~900 caracteres sin cambiar ninguna cifra ni meta; el texto
+  anterior, íntegro, en `docs/METRICAS.md` («Historial de las celdas «Hoy»»). Métrica: longitud de las celdas.
+- `docs/PRUEBAS_USUARIO.md`: el orden de exámenes dura hasta el 31-1 y, cada ≤ 3 días, la historia 8 con reloj de exámenes
+  comprueba los trozos hechos; antes de crear una tarea se amplía la del mismo fondo y, con > 15 abiertas, ≤ 2 nuevas por
+  vuelta. Métrica: «Usuario ·» abiertas ≤ 37 el 3-1 (al ritmo actual serían ~42).
+
+**Para Marcos (necesitan su permiso; el control las rechaza si las hace el optimizador):** (1) fusionar el PR #21 antes del
+7-1 —sin eso ningún arreglo llega a la web—; (2) vigía solo a las 9:22 y sin commit si nada cambia; (3) la vuelta de las
+17:44 del probador, hasta el 31-1, hace un trozo del bloque «🔴 Exámenes» en vez de explorar; (4) o lanzar el director unas
+horas antes del 7-1 para el bloque «🔴 Exámenes».
+
+**Mirar el 3-1:** trozos del bloque «🔴 Exámenes» hechos; `grep -c '^- \[ \] Usuario ·' BACKLOG.md` ≤ 37; celdas «Hoy» ≤ 200
+(¿las respetan vigía y probador?); commits del vigía sin dato; ¿PR #21 fusionado?; probar.py en verde. Si el tope de 2 tareas
+hace que se pierda un 🔴, deshacerlo.
+
 ## Registro de ejecuciones
 Formato: `AAAA-MM-DD HH:MM · quién · objetivo(s) · resultado (✅ subido / ⚠️ a medias / ❌ falló) · commit · métrica que movió`
 
@@ -531,3 +582,4 @@ Formato: `AAAA-MM-DD HH:MM · quién · objetivo(s) · resultado (✅ subido / �
 - 2026-12-30 11:44 · probador · historia 4 (Sesión y redes en dos bloques: Javi en Madrid, en la Biblioteca Nacional, estudia 1h 12m + 50 min del «Tema 14», comparte cada sesión y «Tu día»; Lucía en Pamplona le da kudos con doble toque en el feed y en su historia, un 🔥 y un comentario que Javi contesta; reloj simulado mié. 30-12 desde las 16:00; Supabase simulado compartido, ahora en scripts/supabase_simulado.py, con las reglas de supabase_social.sql) · hallazgos 🔴1 🟠2 🟡5 💡1 · informe docs/informes/usuario-2026-12-30.md · 0 errores JS, 0 rechazos; compartir 1 toque y 0,7 s; 🔴 arreglado (en la historia de un amigo «toca dos veces» pasaba de tarjeta y la cerraba sin kudos: zonas `.sv-tap` sobre toda la tarjeta y `.sv-body` sin toques; ahora espera 280 ms al segundo toque y da kudos a esa sesión), prueba nueva en probar.py (con el código de antes falla por ese motivo, ahora pasa; todas las pruebas bien, carga CPU 4× 968 ms, 1 medida); caché v177; 1 tarea «Usuario ·» nueva en BACKLOG «Siguientes» (tras dos bloques el 📸 comparte solo el último) y ampliada la del 25-12 de reacciones y comentarios (las respuestas no llegan a quien comentó); vistos otra vez 🟠 2 y 🟠 3 del 25-12
 - 2026-12-30 17:44 · probador · historia 5 (Racha y misiones cruzando Nochevieja: Lucía en Pamplona —3 misiones y cofre el mié. 30-12 en la Biblioteca de Navarra, en casa de 23:10 a 0:25 del 1-1 y 30 min el 1-1— y Javi en Madrid —de 6 a 7 días en la Biblioteca Nacional, no abre el 31 y el 🧊 le salva el 1-1—; reloj simulado por navegador y Supabase simulado compartido de scripts/supabase_simulado.py con las reglas de supabase_social.sql) · hallazgos 🔴1 🟠2 🟡2 💡1 · informe docs/informes/usuario-2026-12-30.md (vuelta 2) · 0 errores JS, 0 rechazos; de cero al cofre 9 toques; 🔴 arreglado (estudiando pasada la medianoche la racha bajaba a 🔥 1 y las misiones del día nuevo se cumplían con lo de anoche —al día siguiente «✅ 25 min · 0m/25m» y sus 25 min no daban nada—: `streakDays` cuenta la sesión en marcha en el día en que empezó y `statsHoy` solo la suma si empezó hoy), prueba nueva en probar.py (con el código de antes falla por ese motivo, ahora pasa; todas las pruebas bien, carga CPU 4× 944 ms, 1 medida); caché v178; 1 tarea «Usuario ·» nueva en BACKLOG «Siguientes» («Abrirlo» no abre el cofre y otra celebración lo tapa) y ampliada la del 24-12 de festivos (Biblioteca de Navarra «Estás en…» el 1-1)
 - 2026-12-30 19:22 · vigía del dominio · Objetivos 7 y 8 (sin cambios desde 30-12 09:22: lector web bloqueado por permiso, no es fallo de la web · 48 commits sin publicar, el más antiguo ~8 días y 8 h, PR #21 `clean` sin fusionar al vencer la fecha pedida; sin cifras nuevas) · ⚠️ · informe docs/informes/dominio-2026-12-30.md (vuelta de la tarde) · sin tareas nuevas; sin aviso (<48 h)
+- 2026-12-30 21:05 · optimizador · revisión 2026-12-30 (sección «Revisión 2026-12-30» arriba) · ✅ · bloque «🔴 Exámenes» en BACKLOG (6 trozos), reglas 1b/1c y celdas «Hoy» recortadas (~22.500 → ~900 caracteres), tope de tareas del probador; cambio de horario del vigía bloqueado por auto mode · activas 3/8, director y guardián en pausa de Marcos
