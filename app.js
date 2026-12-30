@@ -2581,7 +2581,8 @@ function streakDays(){
   if(!DATA.sessions.length&&!(DATA.usedFreezeDates&&DATA.usedFreezeDates.length))return studyTimer.running?1:0;
   var days={};DATA.sessions.forEach(function(s){days[s.date]=true;});
   (DATA.usedFreezeDates||[]).forEach(function(dt){days[dt]=true;});
-  if(studyTimer.running)days[ymd()]=true;
+  // la sesión en marcha cuenta para el día en que empezó (stopStudy la guarda con esa fecha): pasada la medianoche no baja la racha
+  if(studyTimer.running)days[ymd(new Date(studyTimer.start))]=true;
   var streak=0;var d=new Date();
   for(;;){var k=ymd(d);if(days[k]){streak++;d.setDate(d.getDate()-1);}else{
     // permitir que hoy aún no tenga sesión sin romper la racha
@@ -3557,7 +3558,8 @@ function statsHoy(){
   var hoy=ymd(),h={min:0,vivos:0,pomos:0,enBib:0,temprano:0,maxSes:0,social:0,agenda:0};
   DATA.sessions.forEach(function(s){if(s.date!==hoy)return;h.min+=s.min;if(s.focus!=="withered")h.vivos++;if(s.note==="Pomodoro")h.pomos++;
     if(s.bib&&s.bib!==NO_BIB)h.enBib++;if(s.ts&&new Date(s.ts).getHours()<10)h.temprano++;h.maxSes=Math.max(h.maxSes,s.min);});
-  if(studyTimer.running){var m=elapsedMin();h.min+=m;h.maxSes=Math.max(h.maxSes,m);if(new Date(studyTimer.start).getHours()<10&&ymd(new Date(studyTimer.start))===hoy)h.temprano=Math.max(h.temprano,1);
+  // solo si empezó hoy: una sesión que viene de anoche se guarda con la fecha de ayer y no cumple las misiones del día nuevo
+  if(studyTimer.running&&ymd(new Date(studyTimer.start))===hoy){var m=elapsedMin();h.min+=m;h.maxSes=Math.max(h.maxSes,m);if(new Date(studyTimer.start).getHours()<10)h.temprano=Math.max(h.temprano,1);
     if(studyTimer.bibIndex>=0)h.enBib=Math.max(h.enBib,1);}
   var a=DATA.acciones&&DATA.acciones.fecha===hoy?DATA.acciones:{};h.social=a.social||0;h.agenda=a.agenda||0;
   return h;

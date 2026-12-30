@@ -2975,6 +2975,39 @@ async def main():
                 fallo_rc.append(f"{fuera_s} s: no se pudo jugar: " + str(e)[:160])
             await c11.close()
         res["pruebas"]["recarga de la app con sesión en marcha: el árbol sigue vivo si estuvo fuera < 15 s, y si no se marchita diciendo por qué"] = True if not fallo_rc else "; ".join(fallo_rc)
+        # --- estudiar pasada la medianoche (probador como usuario 30-12, historia 5, 🔴) ---
+        # Lucía estudió ayer (30-12) y en Nochevieja empieza a las 23:30; a las 0:10 sigue estudiando. La sesión se guarda con
+        # la fecha en que empezó (31-12), así que con el cronómetro en marcha la racha debe ser 2 (no bajar a 🔥 1) y las
+        # misiones del 1-1 no pueden darse por cumplidas con lo de anoche (antes «Estudia 25 min hoy» salía ✅ con 0m/25m y al
+        # día siguiente sus 25 min de verdad no daban nada).
+        fallo_mn = []
+        import zoneinfo, datetime as _dt
+        c12, p12 = await nueva_pagina()
+        p12.on("pageerror", lambda e: fallo_mn.append("error JS: " + str(e)[:200]))
+        await p12.clock.install(time=_dt.datetime(2026, 12, 31, 23, 30, tzinfo=zoneinfo.ZoneInfo(ZONA_PRUEBAS)))
+        try:
+            await p12.goto(url)
+            await p12.clock.run_for(2500)
+            await p12.evaluate("async()=>{" + SALTAR_BIENVENIDA + "}")
+            await p12.evaluate("""()=>{var d=new Date();d.setDate(d.getDate()-1);d.setHours(17,0,0,0);
+              DATA.sessions.push({id:genId(),date:ymd(d),min:50,sec:3000,bib:NO_BIB,ts:d.getTime(),verif:false,prod:null,note:''});saveUserData();
+              if(typeof closeModal==='function')closeModal();arrancarSesion(-1,false);}""")
+            await p12.clock.run_for(40 * 60 * 1000)
+            e = await p12.evaluate("()=>{var M=misionesDeHoy();return {hoy:ymd(),racha:streakDays(),hechas:Object.keys(M.hechas||{}),min:statsHoy().min}}")
+            if e["hoy"] != "2027-01-01":
+                fallo_mn.append("el reloj no llegó al 1-1 (" + e["hoy"] + ")")
+            if e["racha"] != 2:
+                fallo_mn.append(f"a las 0:10 estudiando desde las 23:30 la racha es {e['racha']} (debe seguir en 2)")
+            if e["hechas"]:
+                fallo_mn.append("las misiones del 1-1 se cumplen con lo estudiado el 31-12: " + ",".join(e["hechas"]))
+            await p12.evaluate("()=>stopStudy(true)")
+            e2 = await p12.evaluate("()=>({racha:streakDays(),fecha:DATA.sessions[DATA.sessions.length-1].date})")
+            if e2["fecha"] != "2026-12-31" or e2["racha"] != 2:
+                fallo_mn.append("al terminar: " + json.dumps(e2))
+        except Exception as e:  # noqa
+            fallo_mn.append("no se pudo jugar: " + str(e)[:160])
+        await c12.close()
+        res["pruebas"]["estudiar pasada la medianoche: la racha no baja y las misiones del día nuevo no se cumplen con lo de anoche"] = True if not fallo_mn else "; ".join(fallo_mn)
         # --- sesión estudiada sin conexión: llega a los amigos al volver la red (probador como usuario 26-12, historia 9, 🔴) ---
         # Lucía (con cuenta y «Compartir tu actividad») estudia 30 min en el sótano de la biblioteca sin cobertura: la subida a
         # shared_sessions falla. Cuando vuelve la conexión (evento «online»), la sesión debe subirse sola; antes se perdía y su
