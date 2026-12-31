@@ -2975,6 +2975,51 @@ async def main():
                 fallo_rc.append(f"{fuera_s} s: no se pudo jugar: " + str(e)[:160])
             await c11.close()
         res["pruebas"]["recarga de la app con sesión en marcha: el árbol sigue vivo si estuvo fuera < 15 s, y si no se marchita diciendo por qué"] = True if not fallo_rc else "; ".join(fallo_rc)
+        # --- salir de la app porque la app te manda fuera no marchita el árbol (probador como usuario 31-12, historia 6, 🔴) ---
+        # Lucía estudia y, desde la barra «Compartir» (que solo existe con la sesión en marcha), pulsa «Compartir por
+        # WhatsApp»: escribir el mensaje al grupo le lleva 35 s. Javi abre la ficha de su biblioteca y toca «🌐 Web» para mirar
+        # el horario 40 s. Antes los dos volvían con «🥀 Tu árbol se ha marchitado: saliste N s de la app». La regla de 15 s
+        # sigue para salir por tu cuenta (20 s sin tocar nada → seco) y la espera tiene tope (más de 3 min → seco).
+        fallo_sa = []
+        casos_sa = (("whatsapp", 35, False), ("web", 40, False), ("nada", 20, True), ("whatsapp", 200, True))
+        for como, fuera_s, debe in casos_sa:
+            c14, p14 = await nueva_pagina()
+            p14.on("pageerror", lambda e: fallo_sa.append("error JS: " + str(e)[:200]))
+            p14.on("popup", lambda q: asyncio.ensure_future(q.close()))
+            await p14.add_init_script("""(function(){window.__vis='visible';
+              Object.defineProperty(Document.prototype,'visibilityState',{get:function(){return window.__vis;},configurable:true});
+              window.__setVis=function(v){window.__vis=v;document.dispatchEvent(new Event('visibilitychange'));};
+              window.open=function(){return null;};
+              window.__toasts=[];new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('toast'))window.__toasts.push(n.textContent);});});}).observe(document,{childList:true,subtree:true});})();""")
+            await p14.clock.install()
+            try:
+                await p14.goto(url)
+                await p14.clock.run_for(2500)
+                await p14.evaluate("async()=>{" + SALTAR_BIENVENIDA + "}")
+                await p14.evaluate("()=>{if(typeof closeModal==='function')closeModal();arrancarSesion(0,false);}")
+                await p14.clock.run_for(12 * 60 * 1000)
+                if como == "whatsapp":
+                    await p14.evaluate("()=>{compartirEstado();}")
+                    await p14.clock.run_for(500)
+                    await p14.click("#shareWa")
+                elif como == "web":
+                    await p14.evaluate("()=>{closeModal();openBibDetailModal(0);}")
+                    await p14.clock.run_for(500)
+                    await p14.evaluate("()=>{var a=[...document.querySelectorAll('#modalRoot a[target=_blank]')].find(x=>/Web/.test(x.textContent));a.addEventListener('click',e=>e.preventDefault());a.click();}")
+                await p14.evaluate("()=>__setVis('hidden')")
+                await p14.clock.run_for(fuera_s * 1000)
+                await p14.evaluate("()=>__setVis('visible')")
+                await p14.clock.run_for(500)
+                est = await p14.evaluate("()=>({seco:FOCUS.withered,t:window.__toasts})")
+                if est["seco"] != debe:
+                    if est["seco"]:
+                        fallo_sa.append(f"{como}: la app te manda fuera y al volver a los {fuera_s} s el árbol está marchito (avisos: " + str([t for t in est['t'] if 'rbol' in t])[:120] + ")")
+                    else:
+                        fallo_sa.append(f"{como}: {fuera_s} s fuera y el árbol sigue vivo (la regla debe seguir valiendo)")
+            except Exception as e:  # noqa
+                fallo_sa.append(f"{como} {fuera_s} s: no se pudo jugar: " + str(e)[:160])
+            await c14.close()
+        res["pruebas"]["salir de la app porque la app te manda fuera (WhatsApp, web de la biblioteca) no marchita el árbol; salir por tu cuenta sí"] = True if not fallo_sa else "; ".join(fallo_sa)
         # --- estudiar pasada la medianoche (probador como usuario 30-12, historia 5, 🔴) ---
         # Lucía estudió ayer (30-12) y en Nochevieja empieza a las 23:30; a las 0:10 sigue estudiando. La sesión se guarda con
         # la fecha en que empezó (31-12), así que con el cronómetro en marcha la racha debe ser 2 (no bajar a 🔥 1) y las

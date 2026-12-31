@@ -2058,9 +2058,9 @@ function restaurarSesionActiva(){
   // (a.hiddenAt lo apunta visibilitychange al salir; sin él no sabemos cuánto fue y se marchita, como antes)
   if(plantarOn()){
     var fuera=a.hiddenAt?Math.round((Date.now()-a.hiddenAt)/1000):null;
-    FOCUS.withered=!!a.withered||fuera==null||fuera>=FOCUS_GRACE_SEC;FOCUS.hiddenAt=0;
+    FOCUS.withered=!!a.withered||fuera==null||fuera>=(a.gracia||FOCUS_GRACE_SEC);FOCUS.hiddenAt=0;
     if(FOCUS.withered&&!a.withered&&fuera!=null){a.withered=true;setTimeout(function(){showToast("🥀 Tu árbol se ha marchitado: la app estuvo cerrada "+fuera+" s");},2600);}
-    delete a.hiddenAt;saveUserData();
+    delete a.hiddenAt;delete a.gracia;saveUserData();
   }
   if(revisarCronoOlvidado())return;
   startTick();
@@ -2264,22 +2264,33 @@ async function requestWakeLock(){
   try{if(navigator.wakeLock&&document.visibilityState==="visible"&&!FOCUS.lock){FOCUS.lock=await navigator.wakeLock.request("screen");FOCUS.lock.addEventListener("release",function(){FOCUS.lock=null;});}}catch(e){}
 }
 function releaseWakeLock(){try{if(FOCUS.lock){FOCUS.lock.release();FOCUS.lock=null;}}catch(e){}}
+// Si es la propia app la que te manda fuera (Compartir por WhatsApp, Cómo llegar, Web, Llamar, fuente…), el árbol
+// te espera FOCUS_GRACE_APP_SEC en vez de 15 s: no es «salir de la app» (probador como usuario 31-12, historia 6).
+const FOCUS_GRACE_APP_SEC=180;
+document.addEventListener("click",function(e){
+  var t=e.target&&e.target.closest&&e.target.closest('a[target="_blank"],a[href^="tel:"],a[href^="mailto:"],#shareWa');
+  if(t&&focusActive())FOCUS.salidaApp=Date.now();
+},true);
+function graciaFoco(){return FOCUS.gracia||FOCUS_GRACE_SEC;}
 document.addEventListener("visibilitychange",function(){
   if(!focusActive())return;
   if(document.visibilityState==="hidden"){
     if(FOCUS.hiddenAt)return; // ya estaba fuera (p. ej. el aviso que repite el navegador al descargar la página)
     FOCUS.hiddenAt=Date.now();
+    FOCUS.gracia=(FOCUS.salidaApp&&FOCUS.hiddenAt-FOCUS.salidaApp<5000)?FOCUS_GRACE_APP_SEC:FOCUS_GRACE_SEC;FOCUS.salidaApp=0;
+    if(DATA&&DATA.active)DATA.active.gracia=FOCUS.gracia;
     // Se guarda por si el móvil cierra o recarga la app mientras está fuera (restaurarSesionActiva lo mira).
     if(studyTimer.running&&DATA&&DATA.active){DATA.active.hiddenAt=FOCUS.hiddenAt;saveUserData();}
     // Aviso al salir (si hay permiso): todavía estás a tiempo de volver.
-    try{if(!FOCUS.withered&&"Notification" in window&&Notification.permission==="granted")new Notification("🌱 ¡Tu árbol te necesita!",{body:"Vuelve en "+FOCUS_GRACE_SEC+" s o se marchitará",icon:"icons/icon-192.png",tag:"bosque"});}catch(e){}
+    try{if(!FOCUS.withered&&"Notification" in window&&Notification.permission==="granted")new Notification("🌱 ¡Tu árbol te necesita!",{body:"Vuelve en "+(graciaFoco()>=120?Math.round(graciaFoco()/60)+" min":graciaFoco()+" s")+" o se marchitará",icon:"icons/icon-192.png",tag:"bosque"});}catch(e){}
     return;
   }
   requestWakeLock();
   if(FOCUS.hiddenAt){
-    var away=Math.round((Date.now()-FOCUS.hiddenAt)/1000);FOCUS.hiddenAt=0;
-    if(away>=FOCUS_GRACE_SEC&&!FOCUS.withered){FOCUS.withered=true;showToast("🥀 Tu árbol se ha marchitado: saliste "+away+" s de la app");}
-    if(DATA&&DATA.active){delete DATA.active.hiddenAt;if(FOCUS.withered)DATA.active.withered=true;saveUserData();}
+    var away=Math.round((Date.now()-FOCUS.hiddenAt)/1000),gr=graciaFoco();FOCUS.hiddenAt=0;FOCUS.gracia=0;
+    if(away>=gr&&!FOCUS.withered){FOCUS.withered=true;showToast("🥀 Tu árbol se ha marchitado: saliste "+(away>=120?Math.round(away/60)+" min":away+" s")+" de la app");}
+    else if(gr>FOCUS_GRACE_SEC&&away>=FOCUS_GRACE_SEC&&!FOCUS.withered)showToast("🌱 Tu árbol te ha esperado: saliste desde la app");
+    if(DATA&&DATA.active){delete DATA.active.hiddenAt;delete DATA.active.gracia;if(FOCUS.withered)DATA.active.withered=true;saveUserData();}
     renderFocusPlant();
   }
 });
