@@ -886,6 +886,9 @@ function socialReenviarPendientes(){
   if(!DATA||!DATA.sessions||!SOCIAL.user)return;
   var lim=ymd(new Date(Date.now()-7*864e5));
   DATA.sessions.filter(function(s){return s.pendShare&&s.date>=lim;}).forEach(function(s){socialShareSession(s);});
+  var hoy=ymd(new Date());
+  Object.keys(DATA.events||{}).forEach(function(k){if(k<hoy)return;(DATA.events[k]||[]).forEach(function(ev){
+    if(ev.pendShare&&ev.id)socialShareEvent({id:ev.id,title:ev.title,type:ev.type,date:k,reintento:1});});});
 }
 window.addEventListener("online",function(){
   if(!CURRENT||esInvitado())return;
@@ -1114,11 +1117,25 @@ function renderLiga(){
   showToast(sube?"🏅 ¡Subes a la Liga "+LIGAS[L.yo]+"! Gracias a lo que estudiaste la semana pasada":"🏅 ¡Semana nueva! Estás en la Liga "+LIGAS[L.yo]);
   celebrar(vis,["🏅","✨","📚"],12);
 }
+// Sin conexión (o la librería sin cargar) con cuenta, el examen se apunta como pendiente y se comparte al volver
+// la red, como las sesiones (probador 31-12, historia 9: en el sótano se quedaba «👥 compartido» y nadie lo veía).
+function marcarEventoPendiente(ev,on){
+  var x=(DATA&&DATA.events&&DATA.events[ev.date]||[]).filter(function(e){return e.id===ev.id;})[0];
+  if(!x||!!x.pendShare===!!on)return;
+  if(on){x.pendShare=1;x.shared=true;}else delete x.pendShare;
+  saveUserData();
+}
 async function socialShareEvent(ev){
-  var sb=socialClient(); if(!sb||!SOCIAL.user)return;
+  var sb=socialClient();
+  if(!sb||!SOCIAL.user){if(!esInvitado()&&haySesionNube())marcarEventoPendiente(ev,1);return;}
   var payload={owner_id:SOCIAL.user.id,local_id:ev.id,title:ev.title,type:ev.type,date:ev.date,time:ev.time||null,place:ev.place||null,url:ev.url||null};
-  var r=await sb.from("shared_events").upsert(payload,{onConflict:"owner_id,local_id"});
-  if(r.error)showToast("Evento guardado localmente, pero no compartido: "+r.error.message);
+  var r;try{r=await sb.from("shared_events").upsert(payload,{onConflict:"owner_id,local_id"});}catch(e){r={error:e};}
+  if(r&&r.error){
+    marcarEventoPendiente(ev,1);
+    if(!ev.reintento)showToast(!navigator.onLine||/fetch|network/i.test(r.error.message||"")?"📡 Sin conexión: se compartirá con tus amigos cuando vuelva la red":"Guardado, pero aún no compartido: "+r.error.message);
+    return;
+  }
+  marcarEventoPendiente(ev,0);
 }
 async function socialDeleteSharedEvent(ev){
   var sb=socialClient(); if(!sb||!SOCIAL.user||!ev||!ev.id)return;

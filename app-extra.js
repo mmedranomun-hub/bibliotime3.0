@@ -1311,7 +1311,7 @@ function openDayModal(key){
   var evs=DATA.events[key]||[];
   var listHTML="";
   if(evs.length){evs.forEach(function(ev,idx){
-    listHTML+='<div class="ev-item"><span class="tag ev-'+ev.type+'"></span><div class="et"><b>'+escapeHTML(ev.title)+'</b><small>'+ev.type+(ev.shared?' · 👥 compartido con amigos':'')+(ev.type==="examen"&&ev.shared?prayCountMine(ev.id):'')+'</small></div><button class="del" data-i="'+idx+'">×</button></div>';
+    listHTML+='<div class="ev-item"><span class="tag ev-'+ev.type+'"></span><div class="et"><b>'+escapeHTML(ev.title)+'</b><small>'+ev.type+(ev.pendShare?' · 📡 se compartirá al volver la red':ev.shared?' · 👥 compartido con amigos':'')+(ev.type==="examen"&&ev.shared?prayCountMine(ev.id):'')+'</small></div><button class="del" data-i="'+idx+'">×</button></div>';
   });}else{listHTML='<div class="empty-note">Sin eventos este día</div>';}
   listHTML+='<div id="dayFriendEvs">'+diaAmigosHTML(key)+'</div>';
   openModal('<h3>'+titulo+'</h3><div class="sub">Exámenes, tareas y otros eventos</div>'+
@@ -1323,14 +1323,16 @@ function openDayModal(key){
     '<button class="btn" id="evAdd">Añadir</button>',
     function(){
       var selType="examen";
-      $("evShareWrap").style.display=SOCIAL.user?"flex":"none";
+      // Con cuenta pero sin conexión (Supabase sin cargar) también se puede marcar: se comparte al volver la red
+      var puedeCompartir=!!SOCIAL.user||(!esInvitado()&&haySesionNube());
+      $("evShareWrap").style.display=puedeCompartir?"flex":"none";
       document.querySelectorAll("#evType button").forEach(function(b){b.addEventListener("click",function(){
         document.querySelectorAll("#evType button").forEach(function(x){x.classList.remove("on");});
         b.classList.add("on");selType=b.dataset.t;});});
       $("evAdd").addEventListener("click",function(){
         var t=$("evTitle").value.trim();if(!t)return;
         if(!DATA.events[key])DATA.events[key]=[];
-        var compartir=!!SOCIAL.user&&$("evShareExam").checked;
+        var compartir=puedeCompartir&&$("evShareExam").checked;
         var evObj={id:genId(),title:t,type:selType,shared:compartir};
         DATA.events[key].push(evObj);saveUserData();closeModal();renderCal();registrarAccion("agenda");
         if(compartir)socialShareEvent({id:evObj.id,title:evObj.title,type:selType,date:key});

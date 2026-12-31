@@ -257,11 +257,13 @@ SHIM_JS = r"""(function(){
   P.range=function(a,b){this.q.opts.limit=b+1;return this;};
   P.single=function(){this.q.opts.single=true;return this;};
   P.maybeSingle=function(){this.q.opts.maybeSingle=true;return this;};
-  P.then=function(a,b){var s=ses();this.q.uid=s&&s.user&&s.user.id;this.q.now=new Date().toISOString();return post('/__sb',this.q).then(a,b);};
+  // Sin red, supabase-js no lanza: devuelve {data:null,error:{message:'TypeError: Failed to fetch'}} (como postgrest-js)
+  function sinRed(e){return {data:null,error:{message:'TypeError: Failed to fetch',details:String(e),hint:'',code:''},status:0};}
+  P.then=function(a,b){var s=ses();this.q.uid=s&&s.user&&s.user.id;this.q.now=new Date().toISOString();return post('/__sb',this.q).catch(sinRed).then(a,b);};
   P['catch']=function(b){return this.then(null,b);};
   window.supabase={createClient:function(){return {
     from:function(t){return new Q(t);},
-    rpc:function(fn,a){var s=ses();return post('/__sb',{t:fn,op:'rpc',body:a,uid:s&&s.user&&s.user.id,now:new Date().toISOString()});},
+    rpc:function(fn,a){var s=ses();return post('/__sb',{t:fn,op:'rpc',body:a,uid:s&&s.user&&s.user.id,now:new Date().toISOString()}).catch(sinRed);},
     channel:function(){var c={on:function(){return c;},subscribe:function(){return c;},unsubscribe:function(){}};return c;},
     removeChannel:function(){},
     auth:{

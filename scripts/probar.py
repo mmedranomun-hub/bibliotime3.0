@@ -3103,6 +3103,69 @@ async def main():
             fallo_off.append("no se pudo jugar: " + str(e)[:160])
         await c11.close()
         res["pruebas"]["sesión estudiada sin conexión: se comparte sola con los amigos al volver la red"] = True if not fallo_off else "; ".join(fallo_off)
+        # --- examen compartido sin conexión: llega a los amigos al volver la red (probador 31-12, historia 9) ---
+        # Lucía, con cuenta, apunta «Anatomía II» en el sótano: (a) con la app abierta antes con red (la subida falla) y
+        # (b) abierta ya sin red (Supabase sin cargar: la casilla «Compartir con mis amigos» tiene que salir igual).
+        # Al volver la red los dos exámenes tienen que subirse solos a shared_events.
+        fallo_ex = []
+        c12, p12 = await nueva_pagina()
+        p12.on("pageerror", lambda e: fallo_ex.append("error JS: " + str(e)[:200]))
+        await p12.add_init_script("""(function(){
+          try{localStorage.setItem('sb-jmqqfugqoeqihjgjcbhu-auth-token','{"user":{"id":"yo"}}');}catch(e){}
+          window.__offline=false;window.__evs=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:new Date().toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;this.v=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(v){this.w=true;this.v=v;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this;
+            if(window.__offline)return Promise.resolve({data:null,error:{message:'TypeError: Failed to fetch'}}).then(a,b);
+            if(me.w&&me.t==='shared_events'&&me.v)window.__evs.push(me.v);
+            var rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p12.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p12.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            await p12.wait_for_timeout(1200)  # la bienvenida sale a los 400 ms y taparía la ventana del día
+            await p12.evaluate("()=>{DATA.onboarded=true;saveUserData();if(typeof closeModal==='function')closeModal();window.__offline=true;}")
+            await p12.wait_for_timeout(300)
+            async def apunta(fecha, titulo):
+                await p12.evaluate(f"()=>openDayModal('{fecha}')")
+                await p12.wait_for_timeout(200)
+                vis = await p12.evaluate("()=>getComputedStyle(document.getElementById('evShareWrap')).display!=='none'&&document.getElementById('evShareExam').checked")
+                await p12.fill("#evTitle", titulo); await p12.click("#evAdd"); await p12.wait_for_timeout(400)
+                return vis
+            await apunta("2099-01-11", "Anatomía II")
+            # (b) la app abierta ya sin red: Supabase no ha cargado y no hay usuario
+            await p12.evaluate("()=>{window.__sbGuardado=SOCIAL.user;SOCIAL.user=null;}")
+            if not await apunta("2099-01-20", "Bioquímica"):
+                fallo_ex.append("abierta sin red y con cuenta, la casilla «Compartir con mis amigos» no sale al apuntar un examen")
+            await p12.evaluate("()=>{SOCIAL.user=window.__sbGuardado;}")
+            if await p12.evaluate("window.__evs.length"):
+                fallo_ex.append("la subida debería haber fallado sin conexión (prueba mal montada)")
+            await p12.evaluate("()=>{window.__offline=false;window.dispatchEvent(new Event('online'));}")
+            for t_ in ("Anatomía II", "Bioquímica"):
+                try:
+                    await p12.wait_for_function(f"window.__evs.some(v=>v&&v.title==={json.dumps(t_)})", timeout=4000)
+                except Exception:
+                    fallo_ex.append(f"el examen «{t_}» apuntado y compartido sin conexión no se sube al volver la red: su amigo no lo verá nunca")
+        except Exception as e:  # noqa
+            fallo_ex.append("no se pudo jugar: " + str(e)[:160])
+        await c12.close()
+        res["pruebas"]["examen compartido sin conexión: llega solo a los amigos al volver la red (y la casilla sale aunque Supabase no haya cargado)"] = True if not fallo_ex else "; ".join(fallo_ex)
         # --- la ficha abierta por enlace no queda bajo la cabecera fija (Objetivo 8, visto en captura) ---
         # A 390×844, claro y oscuro: con /#bib=104-x&o=c la ficha entera y su × (≥ 44×44) quedan por debajo del borde
         # inferior de .topbar y dentro de la pantalla; y abrir otra chincheta después (toque normal) también.
