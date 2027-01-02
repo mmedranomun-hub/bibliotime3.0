@@ -61,13 +61,23 @@ async function enviarDenuncia(type,id,ownerId,name,reason,comment){
 async function bloquearUsuario(id,name){
   if(ugcNeedLogin()||!id)return;
   if(id===SOCIAL.user.id){showToast("No puedes bloquearte a ti");return;}
-  if(!confirm("¿Bloquear a "+(name||"este usuario")+"? Dejarás de ver sus publicaciones, comentarios, sesiones, ranking y ubicación. Puedes desbloquearlo en Ajustes."))return;
+  if(!confirm("¿Bloquear a "+(name||"este usuario")+"? Dejaréis de ser amigos: no verá dónde estudias, tus sesiones ni tus exámenes. Tú dejarás de ver sus publicaciones, comentarios, sesiones, ranking y ubicación. Puedes desbloquearlo en Ajustes."))return;
   SOCIAL.blocked[id]={name:name||"",pend:true};blocksSave();
   closeModal();applyBlocks();
   showToast("Has bloqueado a "+(name||"este usuario"));
   var sb=socialClient(); if(!sb)return;
   var r=await sb.from("user_blocks").insert({blocker_id:SOCIAL.user.id,blocked_id:id});
   if((!r.error||r.error.code==="23505")&&SOCIAL.blocked[id]){delete SOCIAL.blocked[id].pend;blocksSave();}
+  await cortarAmistad(id);
+}
+// Bloquear también rompe la amistad (y las solicitudes): el bloqueo solo filtra lo que ves tú, y mientras
+// la amistad siguiera aceptada, el bloqueado seguía viendo tu biblioteca y tus sesiones (probador 28-12, historia 3).
+async function cortarAmistad(id,sinRefrescar){
+  var sb=socialClient(); if(!sb||!SOCIAL.user||!id)return;
+  var me=SOCIAL.user.id;
+  await sb.from("friendships").delete().eq("requester_id",me).eq("addressee_id",id);
+  await sb.from("friendships").delete().eq("requester_id",id).eq("addressee_id",me);
+  if(!sinRefrescar&&typeof socialRefreshAll==="function")socialRefreshAll();
 }
 async function desbloquearUsuario(id){
   if(!SOCIAL.user||!SOCIAL.blocked[id])return;
@@ -572,7 +582,7 @@ async function createStudyRoom(name){
   var ins=await sb.from("study_rooms").insert({owner_id:SOCIAL.user.id,name:(name||"").trim()||"Sala de estudio"}).select("*").single();
   if(ins.error){showToast("No se pudo crear la sala: "+ins.error.message);return;}
   SOCIAL.room={code:ins.data.code,name:ins.data.name};
-  if(DATA&&!DATA.badges.first_room){DATA.badges.first_room=new Date().toISOString();saveUserData();}
+  guardarSala();if(DATA&&!DATA.badges.first_room){DATA.badges.first_room=new Date().toISOString();saveUserData();}
   await socialHeartbeat();
   await loadRoomMembers();
   renderStudyRoom();
@@ -587,14 +597,14 @@ async function joinStudyRoom(code){
   else{r={data:(r.data&&r.data[0])||null};}
   if(r.error||!r.data){showToast("No encuentro esa sala");return;}
   SOCIAL.room={code:r.data.code,name:r.data.name};
-  if(DATA&&!DATA.badges.first_room){DATA.badges.first_room=new Date().toISOString();saveUserData();}
+  guardarSala();if(DATA&&!DATA.badges.first_room){DATA.badges.first_room=new Date().toISOString();saveUserData();}
   await socialHeartbeat();
   await loadRoomMembers();
   renderStudyRoom();
   showToast("Te uniste a "+r.data.name);
 }
 async function leaveStudyRoom(){
-  SOCIAL.room=null;SOCIAL.roomMembers=[];
+  SOCIAL.room=null;SOCIAL.roomMembers=[];guardarSala();
   await socialHeartbeat();
   renderStudyRoom();
   showToast("Has salido de la sala");
@@ -883,9 +893,18 @@ function mostrarStory(nombre,color,slides,id){
     '<div class="sv-body"></div><div class="sv-foot"></div><div class="sv-tap izq"></div><div class="sv-tap der"></div>';
   document.body.appendChild(o);
   STORIES.slides=slides;STORIES.owner=id;STORIES.slide=0;
-  o.querySelector(".sv-tap.izq").addEventListener("click",function(){irSlide(STORIES.slide-1);});
-  o.querySelector(".sv-tap.der").addEventListener("click",function(){irSlide(STORIES.slide+1);});
-  o.querySelector(".sv-body").addEventListener("dblclick",function(e){var sl=STORIES.slides[STORIES.slide];if(sl&&sl.ses)kudosDoble(e,sl.ses.local_id,sl.ses.owner_id);});
+  // Las zonas de toque (.sv-tap) tapan toda la tarjeta (.sv-body no recibe toques): en la sesión de un amigo, un toque
+  // espera 280 ms por si llega el segundo; dos toques = kudos a ESA sesión, sin pasar de tarjeta (probador 30-12, historia 4)
+  var lado=function(d){return function(e){
+    var sl=STORIES.slides[STORIES.slide],amigo=!!(sl&&sl.ses&&STORIES.owner!=="yo");
+    if(STORIES.tapT){clearTimeout(STORIES.tapT);STORIES.tapT=null;
+      if(amigo){kudosDoble(e,sl.ses.local_id,sl.ses.owner_id);var kb=o.querySelector(".sv-kudos");if(kb){kb.classList.add("on","pop");kb.textContent="👏 Kudos dados";}}
+      return;}
+    if(!amigo){irSlide(STORIES.slide+d);return;}
+    STORIES.tapT=setTimeout(function(){STORIES.tapT=null;irSlide(STORIES.slide+d);},280);
+  };};
+  o.querySelector(".sv-tap.izq").addEventListener("click",lado(-1));
+  o.querySelector(".sv-tap.der").addEventListener("click",lado(1));
   document.addEventListener("keydown",teclaStory);
   irSlide(0);
 }
@@ -914,7 +933,7 @@ function irSlide(n){
    la hoja de compartir, sigas en la misma tarjeta. Tocar los lados o las flechas sigue avanzando como siempre. */
 function pausarStory(){clearTimeout(STORIES.timer);var i=document.querySelector("#storyViewer .sv-bars span.activa i");if(i)i.style.animationPlayState="paused";}
 function teclaStory(e){if(e.key==="Escape")cerrarStory();else if(e.key==="ArrowRight")irSlide(STORIES.slide+1);else if(e.key==="ArrowLeft")irSlide(STORIES.slide-1);}
-function cerrarStory(){clearTimeout(STORIES.timer);var o=$("storyViewer");if(o)o.remove();document.removeEventListener("keydown",teclaStory);renderStories();}
+function cerrarStory(){clearTimeout(STORIES.timer);clearTimeout(STORIES.tapT);STORIES.tapT=null;var o=$("storyViewer");if(o)o.remove();document.removeEventListener("keydown",teclaStory);renderStories();}
 
 /* ----- Tips para estudiar mejor, en baraja vertical (como TikTok). TIPS también lo usa la bienvenida diaria ----- */
 var TIPS=[
@@ -1292,7 +1311,7 @@ function openDayModal(key){
   var evs=DATA.events[key]||[];
   var listHTML="";
   if(evs.length){evs.forEach(function(ev,idx){
-    listHTML+='<div class="ev-item"><span class="tag ev-'+ev.type+'"></span><div class="et"><b>'+escapeHTML(ev.title)+'</b><small>'+ev.type+(ev.shared?' · 👥 compartido con amigos':'')+(ev.type==="examen"&&ev.shared?prayCountMine(ev.id):'')+'</small></div><button class="del" data-i="'+idx+'">×</button></div>';
+    listHTML+='<div class="ev-item"><span class="tag ev-'+ev.type+'"></span><div class="et"><b>'+escapeHTML(ev.title)+'</b><small>'+ev.type+(ev.pendShare?' · 📡 se compartirá al volver la red':ev.shared?' · 👥 compartido con amigos':'')+(ev.type==="examen"&&ev.shared?prayCountMine(ev.id):'')+'</small></div><button class="del" data-i="'+idx+'">×</button></div>';
   });}else{listHTML='<div class="empty-note">Sin eventos este día</div>';}
   listHTML+='<div id="dayFriendEvs">'+diaAmigosHTML(key)+'</div>';
   openModal('<h3>'+titulo+'</h3><div class="sub">Exámenes, tareas y otros eventos</div>'+
@@ -1304,14 +1323,16 @@ function openDayModal(key){
     '<button class="btn" id="evAdd">Añadir</button>',
     function(){
       var selType="examen";
-      $("evShareWrap").style.display=SOCIAL.user?"flex":"none";
+      // Con cuenta pero sin conexión (Supabase sin cargar) también se puede marcar: se comparte al volver la red
+      var puedeCompartir=!!SOCIAL.user||(!esInvitado()&&haySesionNube());
+      $("evShareWrap").style.display=puedeCompartir?"flex":"none";
       document.querySelectorAll("#evType button").forEach(function(b){b.addEventListener("click",function(){
         document.querySelectorAll("#evType button").forEach(function(x){x.classList.remove("on");});
         b.classList.add("on");selType=b.dataset.t;});});
       $("evAdd").addEventListener("click",function(){
         var t=$("evTitle").value.trim();if(!t)return;
         if(!DATA.events[key])DATA.events[key]=[];
-        var compartir=!!SOCIAL.user&&$("evShareExam").checked;
+        var compartir=puedeCompartir&&$("evShareExam").checked;
         var evObj={id:genId(),title:t,type:selType,shared:compartir};
         DATA.events[key].push(evObj);saveUserData();closeModal();renderCal();registrarAccion("agenda");
         if(compartir)socialShareEvent({id:evObj.id,title:evObj.title,type:selType,date:key});
@@ -1585,7 +1606,7 @@ async function logout(){
   // limpia lo social de la cuenta anterior antes de seguir como invitado
   if(window.__map)SOCIAL.friendMarkers.forEach(function(m){try{window.__map.removeLayer(m);}catch(e){}});
   SOCIAL.user=null;SOCIAL.profile=null;SOCIAL.friends=[];SOCIAL.requests=[];SOCIAL.sent=[];SOCIAL.events=[];SOCIAL.presence=[];SOCIAL.friendMarkers=[];SOCIAL.timer=null;
-  SOCIAL.friendSessions=[];SOCIAL.leaderboard=[];SOCIAL.room=null;SOCIAL.roomMembers=[];
+  SOCIAL.friendSessions=[];SOCIAL.leaderboard=[];SOCIAL.room=null;SOCIAL.roomMembers=[];try{localStorage.removeItem(SALA_KEY);}catch(e){}
   SOCIAL.blocked={};SOCIAL.eventsAll=[];SOCIAL.presenceAll=[];
   Brain.clearSession();
   CURRENT=null;DATA=null;

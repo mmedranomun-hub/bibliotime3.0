@@ -36,6 +36,9 @@ const path = require("path");
 const RAIZ = path.resolve(__dirname, "..");
 const DOMINIO = "https://bibliomapa.es";
 const HOY = new Date().toLocaleDateString("sv-SE", { timeZone: "Europe/Madrid" }); // día de España, no UTC (las h.fv son de España)
+// Patrocinios («Destacado · Patrocinado»): scripts/patrocinios.json, solo con acuerdo firmado (ver docs/CRECIMIENTO.md §6).
+const PATRO = (() => { try { return JSON.parse(fs.readFileSync(path.join(__dirname, "patrocinios.json"), "utf8")); } catch (e) { return { contacto: "", patrocinios: [] }; } })();
+const patrociniosDe = (ruta) => (PATRO.patrocinios || []).filter((x) => x.nombre && x.url && (x.desde || "") <= HOY && HOY <= (x.hasta || "9999") && (x.rutas || []).some((r) => ruta.startsWith(r)));
 
 // ---------- Datos ----------
 // Navarra: se lee app.js como TEXTO y se evalúa solo el bloque de datos (desde `function h(hh,mm)` hasta el cierre del
@@ -336,7 +339,7 @@ ${head || ""}</head>
 <h1>${h1}</h1>
 ${trasH1 || ""}<p class="intro">${intro}</p>
 ${cta || `<a class="cta" href="/">📍 ¿Cuál está abierta ahora cerca de ti? Abrir el mapa</a>`}
-${cuerpo}
+${(noindex ? [] : patrociniosDe(ruta)).map((x) => `<aside class="patro" aria-label="Patrocinado"><span class="patro-et">Destacado · Patrocinado</span><a href="${esc(x.url)}" rel="sponsored noopener" target="_blank"><strong>${esc(x.nombre)}</strong>${x.texto ? ` — ${esc(x.texto)}` : ""}</a></aside>\n`).join("")}${cuerpo}
 <section class="app-pitch">
   <h2>Estudia con Bibliomapa</h2>
   <ul>
@@ -1422,6 +1425,16 @@ const LOC_CORTA = { "Santiago de Compostela": "Santiago", "Las Palmas de Gran Ca
 const locCorta = (c) => LOC_CORTA[c] || c.split(/\s*\/\s*/)[0];
 // Dos sedes con el mismo nombre en la misma localidad: la segunda lleva la dirección en lugar de la localidad.
 const sedesVistas = new Set();
+// Forma con la que se busca una biblioteca de facultad que lleva nombre propio: «Biblioteca d'Humanitats Joan Regla» se
+// busca «biblioteca joan regla» (Search Console, 15-12-2026: 413 impresiones, 0 clics). Solo con una materia conocida
+// delante de un nombre de persona de 2 a 4 palabras (nunca «Universidad…»), para no partir nombres de lugar.
+const MATERIA = /^(Humanitats|Humanidades|Ci[eè]nci(?:es|as)(?: Socials| Sociales| de la Salut| de la Salud)?|Educaci[oóò]n?|Psicolog[ií]a y Deporte|Dret|Derecho|Econom[ií]a|Medicina|Filolog[ií]a)$/;
+function formaBusqueda(b) {
+  const m = limpiaNombre(b.n).match(new RegExp(`^Biblioteca (?:de |d'|del )(?:la |les )?(${MATERIA.source.slice(1, -1)}) ((?:\\p{Lu}[\\p{Ll}\\u00e0-\\u00ff']+ ?){2,4})$`, "u"));
+  const nombre = m && m[m.length - 1].trim();
+  if (!m || /Universi/.test(nombre)) return null;
+  return { corta: `Biblioteca ${nombre}`, materia: m[1] };
+}
 function tituloBiblioteca(b) {
   const clave = b.n + "|" + b.c, calle = b.dir ? b.dir.split(",")[0].trim() : "";
   // La calle solo si dice algo más que el código postal y la localidad.
@@ -1437,6 +1450,9 @@ function tituloBiblioteca(b) {
   if (verificado(b)) {
     const finde = abreDomingo(b) ? "abre en domingo" : (b.h.inv.S || []).length ? "abre en sábado" : "";
     const promesas = [finde && `horario hoy, ${finde}`, "horario hoy y si está abierta", "¿abierta hoy? Horario", "horario de hoy"].filter(Boolean);
+    // Antes, el nombre tal como se busca (si lo tiene): «Biblioteca Joan Regla, València: horario hoy, abre en sábado».
+    const fb = formaBusqueda(b);
+    if (fb) for (const x of promesas) for (const c of locs) cand.push(`${base(`${fb.corta} (${fb.materia})`, c)}: ${x}`, `${base(fb.corta, c)}: ${x}`);
     for (const c of locs) for (const n of formas) for (const x of promesas) cand.push(`${base(n, c)}: ${x}`);
   }
   for (const c of locs) for (const n of formas) cand.push(`${base(n, c)}: horario y dirección${MARCA}`, `${base(n, c)}: horario y dirección`, `${base(n, c)}: horario${MARCA}`, `${base(n, c)}: horario`);
@@ -1645,7 +1661,15 @@ function descripcionLugar(ruta, lugar, prov, k, nLocs) {
 const horaTexto = (c) => (c === "24:00" || c === "00:00" ? "medianoche" : quitaCero(c));
 const cierreDiaTema = (b, d) => (b.h.inv[d] || []).map((r) => (r[1] === "00:00" ? "24:00" : r[1])).sort().pop() || "";
 const de24Dia = (b, d) => (b.h.inv[d] || []).some((r) => r[0] === "00:00" && (r[1] === "24:00" || r[1] === "00:00"));
-function tituloTema(t, lista, lugar, espana) {
+// Universidad con más bibliotecas en la lista (con página propia y al menos 2 en ella): «horarios bibliotecas usal» (Search
+// Console, 15-12-2026) busca la sigla, que la temática de la provincia no nombraba. Solo se usa en provincias.
+function uniDeLista(lista) {
+  const n = new Map();
+  lista.forEach((b) => { const u = paginaUni(b); if (u) n.set(u, (n.get(u) || 0) + 1); });
+  const [u, k] = [...n].sort((a, b) => b[1] - a[1] || a[0].nombre.localeCompare(b[0].nombre, "es"))[0] || [];
+  return u && k >= 2 && 3 * k >= lista.length ? { sigla: u.sigla, k } : null; // al menos un tercio de la lista
+}
+function tituloTema(t, lista, lugar, espana, uni) {
   const n = lista.length, base = `Bibliotecas ${t.que} en ${lugar}`;
   const nProv = new Set(lista.map((b) => b.p)).size;
   const extras = {
@@ -1656,7 +1680,8 @@ function tituloTema(t, lista, lugar, espana) {
   const todos = extras.concat(espana ? [`${n} en ${nProv} provincias`] : [], [`${n} con horario verificado`, `${n} con horario`]);
   // «sábado y domingo» o «el finde» como respaldo corto de «el fin de semana» (Las Palmas de Gran Canaria…)
   const otra = t.slug === "abiertas-fin-de-semana" ? [`Bibliotecas abiertas sábado y domingo en ${lugar}`, `Bibliotecas abiertas el finde en ${lugar}`] : [];
-  const cand = todos.flatMap((x) => [`${base}: ${x}${MARCA}`, `${base}: ${x}`]).concat([base + MARCA, base], otra.flatMap((x) => [x + MARCA, x]));
+  const conUni = uni ? todos.concat(["horarios"]).map((x) => `${base} (${uni.sigla}): ${x}`) : [];
+  const cand = conUni.concat(todos.flatMap((x) => [`${base}: ${x}${MARCA}`, `${base}: ${x}`]), [base + MARCA, base], otra.flatMap((x) => [x + MARCA, x]));
   const t1 = cand.find((x) => x.length <= MAX_TIT && !titulosUsados.has(x)) || cand.filter((x) => !titulosUsados.has(x)).sort((a, b) => a.length - b.length)[0];
   titulosUsados.add(t1);
   return t1;
@@ -1700,13 +1725,15 @@ function datoTema(t, lista) {
     default: return [];
   }
 }
-function descripcionTema(t, lista, donde, espana) {
+function descripcionTema(t, lista, donde, espana, uni) {
   const n = lista.length, nProv = new Set(lista.map((b) => b.p)).size;
   const inicio = t.hoy
     ? `${n} bibliotecas de ${espana ? `${nProv} provincias de España` : donde} con horario comprobado en su web oficial: el de hoy y cuáles están abiertas ahora.`
     : `${n} bibliotecas ${t.que} en ${espana ? `${nProv} provincias de España` : donde}, con horario comprobado en su web oficial.`;
   const colas = [...(t.hoy ? [] : ["Dirección, teléfono y mapa con las abiertas ahora."]), "Dirección, teléfono y mapa.", ""];
-  for (const dato of datoTema(t, lista).concat([""])) for (const c of colas) {
+  const deUni = uni ? `${uni.k === lista.length ? "Todas son" : `${uni.k} son`} de la ${uni.sigla}.` : "";
+  const datos = datoTema(t, lista).flatMap((d) => (deUni ? [`${d} ${deUni}`, d] : [d])).concat(deUni ? [deUni, ""] : [""]);
+  for (const dato of datos) for (const c of colas) {
     const d = [inicio, dato, c].filter(Boolean).join(" ");
     if (d.length <= MAX_DESC) return d;
   }
@@ -1851,7 +1878,7 @@ provincias.forEach((p) => {
     const titulo = `Bibliotecas ${t.que} en ${p}`, ft = faqTema(t, l, p);
     const locsT = conPagina.filter((c) => temaLoc[t.slug] && temaLoc[t.slug][p + "|" + c]);
     escribe(rutaT, pagina({
-      ruta: rutaT, titulo: tituloTema(t, l, p), descripcion: descripcionTema(t, l, p),
+      ruta: rutaT, titulo: tituloTema(t, l, p, false, uniDeLista(l)), descripcion: descripcionTema(t, l, p, false, uniDeLista(l)),
       h1: esc(titulo), intro: introTema(t, l, p),
       cuerpo: `${navTemas(t.slug, p)}${locsT.length ? `<nav class="locs" aria-label="Por localidad">${locsT.map((c) => `<a href="/bibliotecas/${ps}/${slug(c)}/${t.slug}/">${esc(c)} <small>${temaLoc[t.slug][p + "|" + c].length}</small></a>`).join("")}</nav>` : ""}${t.antes ? t.antes(l) : ""}<section class="lista">${l.map((b) => tarjeta(b, t.destacado(b), t)).join("")}</section>${ft.html}<p class="volver"><a href="/bibliotecas/${ps}/">← Todas las bibliotecas de ${esc(p)}</a> · <a href="/bibliotecas/${t.slug}/">${esc(t.corto)} en toda España</a></p>${t.hoy ? SCRIPT_HOY : ""}`, head: t.hoy ? ESTILO_HOY : "",
       migas: [["Bibliomapa", "/"], ["Bibliotecas", "/bibliotecas/"], [p, `/bibliotecas/${ps}/`], [t.corto, rutaT]], migasId: idMigasDe(rutaT),
@@ -2034,7 +2061,17 @@ if (salas.length) {
 
 // ---------- Páginas «Bibliotecas de la <Universidad>» y su índice ----------
 // Título ≤ 65 y único (con la sigla y el nombre si caben), descripción ≤ 160 y única; todo calculado de los datos.
+// Search Console (15-12-2026): «biblioteca us» 979 impresiones en posición 6,9 y 0 clics; «horario biblioteca unav», igual.
+// Se busca «Biblioteca <sigla>» en singular y lo que se quiere es el horario de hoy: el título empieza así, nombra la
+// universidad y, si cabe, el mes de la verificación más reciente (la fecha de la fuente, que la web oficial no da).
+const MES_CORTO = ["ene.", "feb.", "mar.", "abr.", "may.", "jun.", "jul.", "ago.", "sept.", "oct.", "nov.", "dic."];
+const mesFuente = (lista) => { const f = fechaMod(lista); return f ? `${MES_CORTO[+f.slice(5, 7) - 1]} ${f.slice(0, 4)}` : ""; };
 function tituloUni(u) {
+  const mes = mesFuente(u.ver), conMes = (t) => (mes ? [`${t}, ${mes}`] : []);
+  const busq = [...conMes(`Biblioteca ${u.sigla} (${u.nombre}): horario de hoy`), ...conMes(`Biblioteca ${u.sigla} (${u.nombre}): horario hoy`),
+    `Biblioteca ${u.sigla} (${u.nombre}): horario de hoy`, `Biblioteca ${u.sigla} (${u.nombre}): horario hoy`,
+    ...conMes(`Biblioteca ${u.sigla}: horario de hoy`)]; // nombre largo (Universidade de Santiago de Compostela): sin él
+  for (const t of busq) if (t.length <= MAX_TIT && !titulosUsados.has(t)) { titulosUsados.add(t); return t; }
   const cand = [`Bibliotecas de la ${u.nombre} (${u.sigla}): horarios y salas`, `Bibliotecas de la ${u.nombre} (${u.sigla}): horarios`,
     `Bibliotecas ${u.sigla}: horarios y salas de estudio`, `Bibliotecas de la ${u.nombre}: horarios`, `Bibliotecas ${u.sigla} (${u.nombre})`];
   for (const t of cand) for (const x of [t + MARCA, t]) if (x.length <= MAX_TIT && !titulosUsados.has(x)) { titulosUsados.add(x); return x; }
@@ -2047,6 +2084,13 @@ function descripcionUni(u, ciudades) {
   const donde = ciudades.length === 1 ? `en ${ciudades[0]}` : ciudades.length <= 3 ? `en ${enumera(ciudades)}` : `en ${ciudades.length} ciudades`;
   const extras = [finde ? `${finde} ${finde === 1 ? "abre" : "abren"} el fin de semana` : "", tarde ? `${tarde} hasta las 21:00 o más` : ""].filter(Boolean);
   const cand = [];
+  // Primero, la forma que responde a la búsqueda («biblioteca us»): horario de hoy y fecha de la fuente.
+  const fechas = textoFechas(u.ver), cuantas = v === n ? `sus ${n} bibliotecas, con horario` : `${v} de sus ${n} bibliotecas con horario`;
+  for (let e = extras.length; e >= 0; e--) {
+    const ex = extras.slice(0, e).map((x) => ", " + x).join("");
+    cand.push(`Horario de hoy de la Biblioteca ${u.sigla} (${u.nombre}): ${cuantas} verificado en su web oficial ${fechas}${ex}.`,
+      `Horario de hoy de la Biblioteca ${u.sigla}: ${cuantas} verificado en su web oficial ${fechas}${ex}.`);
+  }
   for (let e = extras.length; e >= 0; e--) {
     const ex = extras.slice(0, e).map((x) => ", " + x).join("");
     cand.push(`${n} bibliotecas de la ${u.nombre} (${u.sigla}) ${donde}: ${v} con horario verificado en su web oficial${ex}. Mapa y salas de estudio.`,
@@ -2147,7 +2191,7 @@ ${navExamenes(exCiudades.filter((g) => g.entradas.some((x) => ex.includes(x.e)))
   const p0 = provs.length === 1 ? provs[0] : null;
   escribe(ruta, pagina({
     ruta, titulo, descripcion,
-    h1: `Bibliotecas de la ${esc(u.nombre)} (${esc(u.sigla)})`,
+    h1: `Biblioteca ${esc(u.sigla)}: horarios de las bibliotecas de la ${esc(u.nombre)}`,
     intro: `${plural(lista.length, "biblioteca", "bibliotecas")} de la ${esc(u.nombre)} en ${ciudades.length === 1 ? esc(ciudades[0]) : `${ciudades.length} ciudades y campus`}, ${ver.length} con el horario comprobado en su web oficial. ` +
       `El acceso suele estar limitado a la comunidad universitaria, sobre todo en exámenes: confírmalo en su web. En el mapa ves cuál está abierta ahora y cuál te pilla más cerca.`,
     cuerpo: `${claves.length > 1 ? `<nav class="locs" aria-label="Por ciudad">${claves.map((k) => `<a href="#${slug(k.split("|")[1])}">${esc(k.split("|")[1])} <small>${porC[k].length}</small></a>`).join("")}</nav>` : ""}${secVer}${secEx}${secciones}${fq.html}
@@ -2564,7 +2608,17 @@ if (temasEspana.length) {
   const provsDe = (f) => { const n = {}; verifTodas.filter(f).forEach((b) => (n[b.p] = (n[b.p] || 0) + 1));
     return Object.keys(n).sort((a, b) => n[b] - n[a] || a.localeCompare(b, "es")).map((p) => `${p} (${n[p]})`); };
   const lista6 = (l) => l.slice(0, 8).join(", ") + (l.length > 8 ? ` y ${l.length - 8} más` : "");
+  // «¿A qué hora cierra la biblioteca?» (Search Console, 15-12-2026: 57 impresiones en posición 14; «horario biblioteca»,
+  // 192 en la 12,6): respuesta directa calculada del horario de invierno verificado, nunca una cifra escrita a mano.
+  const cierres = {}; verifTodas.forEach((b) => { const c = cierreMasTarde(b); if (c) cierres[c] = (cierres[c] || 0) + 1; });
+  const cierreHabitual = Object.keys(cierres).sort((a, b) => cierres[b] - cierres[a] || b.localeCompare(a))[0];
+  const nTarde = verifTodas.filter(cierraTarde).length, nDom = verifTodas.filter(abreDomingo).length, nSab = verifTodas.filter((b) => (b.h.inv.S || []).length).length;
+  const pct = (k) => Math.round((100 * k) / verifTodas.length);
+  const respuestaCierre = cierreHabitual
+    ? `Depende de cada biblioteca y del día. De las ${verifTodas.length} con horario verificado en su web oficial, la hora de cierre más habitual entre semana ${horaTexto(cierreHabitual) === "medianoche" ? "es medianoche" : `son las ${horaTexto(cierreHabitual)}`} (${cierres[cierreHabitual]} bibliotecas); ${nTarde} (${pct(nTarde)} %) cierran a las 21:00 o más tarde algún día de lunes a viernes. El sábado abren ${nSab} y el domingo ${nDom || "ninguna"}. Verano, festivos y exámenes pueden cambiarlo.`
+    : "";
   const q = [
+    ...(respuestaCierre ? [[`¿A qué hora cierra la biblioteca?`, respuestaCierre]] : []),
     ...[["domingo", abreDomingo, "abiertas el domingo"], ["hasta tarde", (b) => cierraTarde(b), "que cierran a las 21:00 o más tarde entre semana"], ["verano", abreVerano, "abiertas en verano"]]
       .map(([, f, que]) => [provsDe(f), que]).filter(([l]) => l.length)
       .map(([l, que]) => [`¿En qué provincias hay bibliotecas ${que}?`, `Con horario verificado en su web oficial, hay bibliotecas ${que} en ${plural(l.length, "provincia", "provincias")}: ${lista6(l)}.`]),
@@ -2572,18 +2626,21 @@ if (temasEspana.length) {
   ];
   const fq = { html: `<section class="faq"><h2>Preguntas frecuentes</h2>${q.map(([p, r]) => `<details><summary>${esc(p)}</summary><p>${esc(r)}</p></details>`).join("")}</section>`,
     ld: { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: q.map(([p, r]) => ({ "@type": "Question", name: p, acceptedAnswer: { "@type": "Answer", text: r } })) } };
-  const titulo = ["Bibliotecas por horario: domingo, tarde y verano", "Bibliotecas por horario en España", "Horarios de bibliotecas por provincia"]
+  const titulo = ["Horario de bibliotecas: a qué hora cierran, por provincia", "Horario de bibliotecas en España: a qué hora cierran",
+    "Bibliotecas por horario: domingo, tarde y verano", "Bibliotecas por horario en España", "Horarios de bibliotecas por provincia"]
     .flatMap((t) => [t + MARCA, t]).find((x) => x.length <= MAX_TIT && !titulosUsados.has(x));
   titulosUsados.add(titulo);
   const dBase = `Bibliotecas abiertas hoy, el domingo, el fin de semana, hasta tarde y en verano en ${provsHub.length} provincias, con salas de estudio y universidades.`;
-  const descripcion = [`${dBase} ${verifTodas.length} horarios verificados.`, dBase].find((x) => x.length <= MAX_DESC) || dBase.slice(0, MAX_DESC - 1) + "…";
+  const dCierre = `Horario de bibliotecas y a qué hora cierran: de ${verifTodas.length} verificadas, ${nTarde} abren hasta las 21:00 o más y ${nDom} el domingo. Por provincia y localidad.`;
+  const descripcion = [dCierre, `${dBase} ${verifTodas.length} horarios verificados.`, dBase].find((x) => x.length <= MAX_DESC) || dBase.slice(0, MAX_DESC - 1) + "…";
   const hasPart = temasEspana.map(({ t }) => refPagina(`Bibliotecas ${t.que} en España`, `${DOMINIO}/bibliotecas/${t.slug}/`))
     .concat(provsHub.flatMap((p) => TEMAS.filter((t) => temaProv[t.slug][p]).map((t) => refPagina(`Bibliotecas ${t.que} en ${p}`, `${DOMINIO}/bibliotecas/${slug(p)}/${t.slug}/`))));
   escribe(ruta, pagina({
     ruta, titulo, descripcion,
-    h1: "Bibliotecas por horario en España",
+    h1: "Horario de bibliotecas en España",
     intro: `${verifTodas.length} bibliotecas de ${provsVerif} provincias tienen el horario comprobado en su web oficial ${esc(textoFechas(verifTodas))}. Aquí están todas las búsquedas por horario: abiertas hoy, el domingo, el fin de semana, hasta tarde y en verano, y las salas de estudio, por provincia y localidad.`,
-    cuerpo: `<section class="cerca" aria-labelledby="t-esp"><h2 id="t-esp">En toda España</h2><ul>${listaEspana.join("")}</ul></section>
+    cuerpo: `${respuestaCierre ? `<section class="ficha" aria-labelledby="t-cierre"><h2 id="t-cierre">¿A qué hora cierra la biblioteca?</h2><p>${esc(respuestaCierre)}</p><p>Para una en concreto, búscala en su provincia o en el <a href="/">mapa</a>, que dice si está abierta ahora y a qué hora cierra hoy.</p></section>
+` : ""}<section class="cerca" aria-labelledby="t-esp"><h2 id="t-esp">En toda España</h2><ul>${listaEspana.join("")}</ul></section>
 <h2 id="t-prov">Por provincia</h2>
 <nav class="locs" aria-labelledby="t-prov">${provsHub.map((p) => `<a href="#${slug(p)}">${esc(p)}</a>`).join("")}</nav>
 ${provsHub.map(seccionProv).join("")}
@@ -2817,6 +2874,48 @@ ${GUIAS.map((g) => `- [${cifras(g.h1)}](${DOMINIO}${hub}${g.slug}/): ${cifras(g.
 - [Abrir Bibliomapa](${DOMINIO}/): gratis, en el navegador, instalable en Android
 - [Privacidad](${DOMINIO}/privacidad.html)
 `);
+}
+
+// ---------- /anunciate/: para academias, salas de estudio privadas y negocios de estudiantes (CRECIMIENTO.md §6, peldaño 2) ----------
+// Solo se genera si scripts/patrocinios.json tiene «contacto». Las cifras salen de los informes reales (docs/trafico, docs/seo),
+// con su fecha y su fuente; si falta un informe, esa cifra no se pone. Precios: «a consultar» hasta que Marcos los fije.
+if (PATRO.contacto) {
+  const ruta = "/anunciate/", url = DOMINIO + ruta;
+  let trafico = null, gsc = null;
+  try { const h = JSON.parse(fs.readFileSync(path.join(RAIZ, "docs", "trafico", "historico.json"), "utf8")); trafico = h.filter((x) => x.dias >= 28).pop() || null; } catch (e) {}
+  try {
+    const dir = path.join(RAIZ, "docs", "seo"), f = fs.readdirSync(dir).filter((x) => /^\d{4}-\d{2}-\d{2}\.md$/.test(x)).sort().pop();
+    const t = f ? fs.readFileSync(path.join(dir, f), "utf8") : "";
+    const imp = t.match(/([\d.]+) impresiones/), idx = t.match(/\*\*Indexación:\*\* ([\d.]+) indexadas/);
+    if (imp || idx) gsc = { fecha: f.slice(0, 10), imp: imp && imp[1], idx: idx && idx[1] };
+  } catch (e) {}
+  const fechaES = (f) => f.split("-").reverse().join("/");
+  const cifrasA = [
+    trafico && `<li><strong>${trafico.visitantes.toLocaleString("es-ES")} visitantes y ${trafico.paginas.toLocaleString("es-ES")} páginas vistas</strong> en los ${trafico.dias} días anteriores al ${fechaES(trafico.fecha)} (Vercel Web Analytics).</li>`,
+    gsc && gsc.imp && `<li><strong>${gsc.imp} apariciones en Google</strong> en 28 días (Google Search Console, informe del ${fechaES(gsc.fecha)}).</li>`,
+    gsc && gsc.idx && `<li><strong>${gsc.idx} páginas indexadas</strong> en Google: ciudades, bibliotecas, horarios y guías para estudiar.</li>`,
+    `<li><strong>${todas.length.toLocaleString("es-ES")} bibliotecas de ${provincias.length} provincias</strong>; quien entra está buscando dónde estudiar hoy.</li>`,
+  ].filter(Boolean).join("");
+  escribe(ruta, pagina({
+    ruta, titulo: "Anúnciate en Bibliomapa: llega a estudiantes y opositores | Bibliomapa",
+    descripcion: "Academias de oposiciones y MIR, salas de estudio y negocios para estudiantes: aparece destacado en las páginas de tu ciudad que leen quienes buscan dónde estudiar.",
+    h1: "Anúnciate en Bibliomapa", migasId: url + "#migas",
+    intro: "Bibliomapa es donde estudiantes, universitarios y opositores de España miran qué biblioteca o sala de estudio está abierta hoy. Si tienes una academia, una sala de estudio o un negocio para estudiantes, puedes aparecer destacado justo ahí, en tu ciudad.",
+    cta: `<a class="cta" href="mailto:${esc(PATRO.contacto)}?subject=${encodeURIComponent("Anunciarme en Bibliomapa")}">✉️ Escríbenos: ${esc(PATRO.contacto)}</a>`,
+    cuerpo: `<section class="ficha"><h2>Audiencia (datos reales)</h2><ul>${cifrasA}</ul></section>
+<section class="ficha"><h2>Qué ofrecemos</h2><ul>
+<li><strong>Ficha destacada en tu ciudad</strong>: tu academia o sala, arriba en las páginas de bibliotecas de tu provincia o localidad (horarios, abiertas hoy, fines de semana, exámenes), marcada como «Patrocinado».</li>
+<li><strong>Temporada de exámenes</strong>: presencia en las páginas de exámenes y bibliotecas 24 horas de tu ciudad, las más visitadas en diciembre-enero y mayo-junio.</li>
+<li><strong>Guía de opositores y MIR</strong>: mención en la guía «Dónde y cómo estudiar oposiciones o el MIR».</li></ul></section>
+<section class="ficha"><h2>Condiciones</h2><ul>
+<li>Todo lo patrocinado va <strong>marcado como «Patrocinado»</strong> y con enlace <code>rel="sponsored"</code>.</li>
+<li>Nunca dentro del mapa ni del modo estudio, sin cookies de terceros ni seguimiento de usuarios.</li>
+<li>Solo negocios útiles para quien estudia. Precio por ciudad y mes: a consultar.</li></ul></section>`,
+    ld: { "@context": "https://schema.org", "@graph": [{ "@type": "WebPage", "@id": url + "#pagina", url, name: "Anúnciate en Bibliomapa", inLanguage: "es-ES",
+      isPartOf: { "@id": DOMINIO + "/#web" }, breadcrumb: { "@id": url + "#migas" } }] },
+    migas: [["Bibliomapa", "/"], ["Anúnciate", ruta]],
+  }));
+  urls.push([ruta, "0.5", HOY]);
 }
 
 vuelcaPaginas();

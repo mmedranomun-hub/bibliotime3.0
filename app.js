@@ -191,18 +191,20 @@ var EXAMENES=(function(){
       if(e.semana&&b&&!b.sinHorario){
         x.sem=horarioDeDatos(e.semana);
         Object.keys(e.dias||{}).forEach(function(k){if(re.test(k))x.dias[k]=tramosDeTexto(e.dias[k]);});
-        (e.cerrado||[]).forEach(function(c){if(c&&re.test(c[0])&&re.test(c[1]))x.cerrado.push(c);});
       }
+      // los cierres con fuente valen aunque la entrada no traiga el horario completo (UMA, UAH: 25-12, 1-1, 6-1…)
+      if(b&&!b.sinHorario)(e.cerrado||[]).forEach(function(c){if(c&&re.test(c[0])&&re.test(c[1]))x.cerrado.push(c);});
       out.push(x);
-      if(b){(b._examen=b._examen||[]).push(x);if(x.sem)b._examenSem=true;}
+      if(b){(b._examen=b._examen||[]).push(x);if(x.sem||x.cerrado.length)b._examenSem=true;}
     }catch(err){}
   });
   return out;
 })();
 // Tramos del día "fecha" según la entrada, o null si la entrada no fija ese día.
 function tramosExamen(e,fecha){
-  if(!e.sem)return null; var k=ymd(fecha); if(k<e.desde||k>e.hasta)return null;
+  if(!e.sem&&!e.cerrado.length)return null; var k=ymd(fecha); if(k<e.desde||k>e.hasta)return null;
   for(var c=0;c<e.cerrado.length;c++){if(k>=e.cerrado[c][0]&&k<=e.cerrado[c][1])return [];}
+  if(!e.sem)return null;
   return e.dias[k]||e.sem[fecha.getDay()]||[];
 }
 // Semana que empieza en "fecha" (hoy y los 6 días siguientes) con los días del periodo de exámenes cambiados.
@@ -520,13 +522,15 @@ async function socialInitAfterLogin(){
     if(!user){socialRenderPanel();return;}
     var users=Brain.getUsers(), name=(users[CURRENT]&&users[CURRENT].name)||(user.user_metadata&&user.user_metadata.name)||user.email.split("@")[0];
     await socialEnsureProfile(user,name,user.email);
+    recuperarSala();
+    socialReenviarPendientes();
     await socialLoadBlocks();
     await socialRefreshAll();
-    await socialCheckNewPrayers();
+    await socialCheckNewPrayers();socialCheckNewKudos();
     await loadOccupancyCloud();refreshOccUI();
     if(SOCIAL.timer)clearInterval(SOCIAL.timer);
     SOCIAL.timer=setInterval(function(){
-      socialHeartbeat();socialRefreshAll();socialCheckNewPrayers();
+      socialHeartbeat();socialRefreshAll();socialCheckNewPrayers();socialCheckNewKudos();
       if(SOCIAL.room){loadRoomMembers().then(renderStudyRoom);}
       if(feedTab==="amigos"){socialLoadFriendSessions().then(socialLoadKudos).then(socialLoadReactions).then(socialLoadFriendComments).then(renderSessionFeed);}
       else{SOCIAL.myCommentsAt=0;renderSessionFeed();}
@@ -555,6 +559,7 @@ async function socialRefreshAll(){
   avisarAmigosQueEmpiezan();
   await socialLoadFriendEvents();
   await socialLoadPrayerCounts();
+  await socialLoadFriendSessions(); // las historias de amigos salen de aquí (antes, solo al abrir Estudio → «Amigos»)
   socialRenderPanel();
   socialRenderFriendEvents();
   renderStories();renderAmigosAhora();renderExamChip();
@@ -610,6 +615,20 @@ async function socialCheckNewPrayers(){
     try{ if("Notification" in window && Notification.permission==="granted") new Notification("Bibliomapa",{body:(p.prayed_by_name||"Alguien")+" ha rezado por tu examen de "+p.event_title}); }catch(e){}
   });
   Brain.setLastPrayerCheck(CURRENT,res.data[res.data.length-1].created_at);
+}
+// Kudos que te han dado (probador 25-12): como los rezos, un aviso al abrir la app y cada 45 s; antes no llegaban a nadie.
+async function socialCheckNewKudos(){
+  var sb=socialClient(); if(!sb||!SOCIAL.user||!CURRENT)return;
+  var clave="bpna_kudoscheck_"+CURRENT, since=loadJSON(clave,null)||new Date(Date.now()-86400000).toISOString();
+  var res=await sb.from("kudos").select("session_local_id,giver_id,giver_name,created_at").eq("session_owner_id",SOCIAL.user.id).gt("created_at",since).order("created_at",{ascending:true});
+  if(res.error||!res.data||!res.data.length)return;
+  saveJSON(clave,res.data[res.data.length-1].created_at);
+  var filas=res.data.filter(function(r){return r.giver_id!==SOCIAL.user.id&&!isBlocked(r.giver_id);}); if(!filas.length)return;
+  var nom=[...new Set(filas.map(function(r){return r.giver_name||"Alguien";}))];
+  var s=DATA&&DATA.sessions.filter(function(x){return x.id===filas[filas.length-1].session_local_id;})[0];
+  var txt=(nom.length>2?nom.slice(0,2).join(", ")+" y "+(nom.length-2)+" más":nom.join(" y "))+(nom.length>1?" te han":" te ha")+" dado kudos"+(s?" por tus "+hMin(s.min):"");
+  showToast("👏 "+txt);
+  try{ if("Notification" in window && Notification.permission==="granted") new Notification("Bibliomapa",{body:txt}); }catch(e){}
 }
 // Agenda: eventos que tus amigos comparten (exámenes, tareas y otros). Siempre visible, con un aviso
 // de qué falta (cuenta, amigos) cuando todavía no hay nada que enseñar.
@@ -669,6 +688,7 @@ async function socialLoadBlocks(){
     if(nuevo[id]||!antes[id].pend)return;
     nuevo[id]=antes[id];
     sb.from("user_blocks").insert({blocker_id:SOCIAL.user.id,blocked_id:id}).then(function(r){if(!r.error||r.error.code==="23505"){if(SOCIAL.blocked[id]){delete SOCIAL.blocked[id].pend;blocksSave();}}});
+    if(typeof cortarAmistad==="function")cortarAmistad(id);
   });
   if(faltan.length){var pr=await sb.from("profiles").select("id,name").in("id",faltan);if(!pr.error)(pr.data||[]).forEach(function(p){if(nuevo[p.id])nuevo[p.id].name=p.name||"";});}
   SOCIAL.blocked=nuevo;blocksSave();
@@ -733,6 +753,8 @@ async function socialLoadFriends(){
   var fs=await sb.from("friendships").select("*").or("requester_id.eq."+me+",addressee_id.eq."+me).order("created_at",{ascending:false});
   if(fs.error){console.warn(fs.error);return;}
   var rows=fs.data||[];
+  // amistades o solicitudes con alguien bloqueado (bloqueado antes de que bloquear rompiera la amistad, o que vuelve a pedirla): fuera
+  rows=rows.filter(function(r){var o=r.requester_id===me?r.addressee_id:r.requester_id;if(!isBlocked(o))return true;if(typeof cortarAmistad==="function")cortarAmistad(o,true);return false;});
   var ids=[]; rows.forEach(function(r){ids.push(r.requester_id===me?r.addressee_id:r.requester_id);});
   ids=[...new Set(ids)];
   var profs=[];
@@ -818,7 +840,15 @@ async function socialLoadPresence(){
 }
 /* ===== SESIONES DE ESTUDIO EN GRUPO =====
    Crear, unirse, salir y pintar la sala activa van en app-extra.js (solo hacen falta al pulsar
-   «Crear sala» o «Unirse»; SOCIAL.room no se guarda entre visitas). Aquí queda el formulario. */
+   «Crear sala» o «Unirse»). Aquí queda el formulario y la sala guardada en el dispositivo (12 h): al cerrar y
+   volver a abrir la app seguías estudiando pero salías de la sala sin enterarte (probador 2-1-2027, historia 1). */
+var SALA_KEY="bm_sala",SALA_MAX_MS=12*60*60*1000;
+function guardarSala(){try{if(SOCIAL.room&&SOCIAL.user)localStorage.setItem(SALA_KEY,JSON.stringify({code:SOCIAL.room.code,name:SOCIAL.room.name,u:SOCIAL.user.id,t:Date.now()}));else localStorage.removeItem(SALA_KEY);}catch(e){}}
+function recuperarSala(){
+  if(SOCIAL.room||!SOCIAL.user)return;
+  try{var g=JSON.parse(localStorage.getItem(SALA_KEY)||"null");
+    if(g&&g.code&&g.u===SOCIAL.user.id&&Date.now()-g.t<SALA_MAX_MS)SOCIAL.room={code:g.code,name:g.name};}catch(e){}
+}
 function renderStudyRoom(){
   var card=$("roomCard"); if(!card)return;
   var sb=socialClient();
@@ -843,17 +873,37 @@ function renderStudyRoom(){
 // Si la BD aún no tiene las columnas subject/focus (SQL sin actualizar), dejamos de enviarlas
 var SHARE_NO_SUBJECT_FOCUS=false;
 async function socialShareSession(saved){
-  var sb=socialClient(); if(!sb||!SOCIAL.user||!DATA||!DATA.sharePresence)return;
+  if(!saved||!DATA||!DATA.sharePresence)return;
+  var sb=socialClient();
+  // Sin conexión (o la librería sin cargar) con cuenta: se apunta y se manda al volver la red (probador 26-12, historia 9)
+  if(!sb||!SOCIAL.user){if(!esInvitado()&&haySesionNube()&&!saved.pendShare){saved.pendShare=1;saveUserData();}return;}
   var payload={owner_id:SOCIAL.user.id,local_id:saved.id,bib_name:saved.bib,minutes:saved.min,date:saved.date,note:saved.note||null,offering:extrasOn()?saved.offering||null:null,verif:!!saved.verif,prod:saved.prod||null};
   if(!SHARE_NO_SUBJECT_FOCUS){payload.subject=saved.subject||null;payload.focus=(saved.focus==="ok"||saved.focus==="withered")?saved.focus:null;}
-  var res=await sb.from("shared_sessions").upsert(payload,{onConflict:"owner_id,local_id"});
+  var res;try{res=await sb.from("shared_sessions").upsert(payload,{onConflict:"owner_id,local_id"});}catch(e){res={error:e};}
   var err=res&&res.error;
   if(err&&!SHARE_NO_SUBJECT_FOCUS&&(err.code==="PGRST204"||/subject|focus|column/i.test(err.message||""))){
     SHARE_NO_SUBJECT_FOCUS=true;
     delete payload.subject;delete payload.focus;
-    await sb.from("shared_sessions").upsert(payload,{onConflict:"owner_id,local_id"});
+    try{res=await sb.from("shared_sessions").upsert(payload,{onConflict:"owner_id,local_id"});}catch(e){res={error:e};}
+    err=res&&res.error;
   }
+  if(err){if(!saved.pendShare){saved.pendShare=1;saveUserData();}return;}
+  if(saved.pendShare){delete saved.pendShare;saveUserData();}
 }
+// Sesiones de los últimos 7 días que no llegaron a subirse (estudió sin conexión): se reenvían
+function socialReenviarPendientes(){
+  if(!DATA||!DATA.sessions||!SOCIAL.user)return;
+  var lim=ymd(new Date(Date.now()-7*864e5));
+  DATA.sessions.filter(function(s){return s.pendShare&&s.date>=lim;}).forEach(function(s){socialShareSession(s);});
+  var hoy=ymd(new Date());
+  Object.keys(DATA.events||{}).forEach(function(k){if(k<hoy)return;(DATA.events[k]||[]).forEach(function(ev){
+    if(ev.pendShare&&ev.id)socialShareEvent({id:ev.id,title:ev.title,type:ev.type,date:k,reintento:1});});});
+}
+window.addEventListener("online",function(){
+  if(!CURRENT||esInvitado())return;
+  if(SOCIAL.user){socialReenviarPendientes();socialRefreshAll();return;}
+  if(haySesionNube())cargarSupabase().then(function(ok){if(ok)socialInitAfterLogin();});
+});
 async function socialLoadFriendSessions(){
   var sb=socialClient(); if(!sb||!SOCIAL.user)return;
   var ids=SOCIAL.friends.map(function(f){return f.profile.id;});
@@ -1076,11 +1126,25 @@ function renderLiga(){
   showToast(sube?"🏅 ¡Subes a la Liga "+LIGAS[L.yo]+"! Gracias a lo que estudiaste la semana pasada":"🏅 ¡Semana nueva! Estás en la Liga "+LIGAS[L.yo]);
   celebrar(vis,["🏅","✨","📚"],12);
 }
+// Sin conexión (o la librería sin cargar) con cuenta, el examen se apunta como pendiente y se comparte al volver
+// la red, como las sesiones (probador 31-12, historia 9: en el sótano se quedaba «👥 compartido» y nadie lo veía).
+function marcarEventoPendiente(ev,on){
+  var x=(DATA&&DATA.events&&DATA.events[ev.date]||[]).filter(function(e){return e.id===ev.id;})[0];
+  if(!x||!!x.pendShare===!!on)return;
+  if(on){x.pendShare=1;x.shared=true;}else delete x.pendShare;
+  saveUserData();
+}
 async function socialShareEvent(ev){
-  var sb=socialClient(); if(!sb||!SOCIAL.user)return;
+  var sb=socialClient();
+  if(!sb||!SOCIAL.user){if(!esInvitado()&&haySesionNube())marcarEventoPendiente(ev,1);return;}
   var payload={owner_id:SOCIAL.user.id,local_id:ev.id,title:ev.title,type:ev.type,date:ev.date,time:ev.time||null,place:ev.place||null,url:ev.url||null};
-  var r=await sb.from("shared_events").upsert(payload,{onConflict:"owner_id,local_id"});
-  if(r.error)showToast("Evento guardado localmente, pero no compartido: "+r.error.message);
+  var r;try{r=await sb.from("shared_events").upsert(payload,{onConflict:"owner_id,local_id"});}catch(e){r={error:e};}
+  if(r&&r.error){
+    marcarEventoPendiente(ev,1);
+    if(!ev.reintento)showToast(!navigator.onLine||/fetch|network/i.test(r.error.message||"")?"📡 Sin conexión: se compartirá con tus amigos cuando vuelva la red":"Guardado, pero aún no compartido: "+r.error.message);
+    return;
+  }
+  marcarEventoPendiente(ev,0);
 }
 async function socialDeleteSharedEvent(ev){
   var sb=socialClient(); if(!sb||!SOCIAL.user||!ev||!ev.id)return;
@@ -1184,8 +1248,8 @@ function setAuthMode(m){
 function showAuthErr(t){var e=$("authErr");e.textContent=t;e.classList.remove("hidden");}
 
 async function doAuth(){
-  // Lo hecho como invitado (sesiones, agenda…) pasa a la cuenta nueva al registrarse.
-  var datosInvitado=(esInvitado()&&DATA&&(DATA.sessions.length||Object.keys(DATA.events).length))?DATA:null;
+  // Lo hecho como invitado (sesiones, agenda… y la bienvenida: perfil y biblioteca habitual) pasa a la cuenta nueva al registrarse.
+  var datosInvitado=(esInvitado()&&DATA&&(DATA.sessions.length||Object.keys(DATA.events).length||DATA.onboarded))?DATA:null;
   var email=$("inEmail").value.trim().toLowerCase();
   var pass=$("inPass").value;
   if(!email||!/.+@.+\..+/.test(email)){showAuthErr("Introduce un correo válido.");return;}
@@ -2016,8 +2080,14 @@ function restaurarSesionActiva(){
   var a=DATA&&DATA.active; if(!a||studyTimer.running)return;
   studyTimer.running=true;studyTimer.start=a.start;studyTimer.bibIndex=a.bibIndex;studyTimer.verificada=!!a.verificada;studyTimer.subject=a.subject||null;
   studyTimer.avisoCierre=false;
-  // la app se cerró: si estaba en modo foco, la planta no sobrevive
-  if(plantarOn()){FOCUS.withered=true;FOCUS.hiddenAt=0;}
+  // la app se cerró o el móvil la recargó: el árbol solo se marchita si ya lo estaba o si estuvo fuera ≥ FOCUS_GRACE_SEC
+  // (a.hiddenAt lo apunta visibilitychange al salir; sin él no sabemos cuánto fue y se marchita, como antes)
+  if(plantarOn()){
+    var fuera=a.hiddenAt?Math.round((Date.now()-a.hiddenAt)/1000):null;
+    FOCUS.withered=!!a.withered||fuera==null||fuera>=(a.gracia||FOCUS_GRACE_SEC);FOCUS.hiddenAt=0;
+    if(FOCUS.withered&&!a.withered&&fuera!=null){a.withered=true;setTimeout(function(){showToast("🥀 Tu árbol se ha marchitado: la app estuvo cerrada "+fuera+" s");},2600);}
+    delete a.hiddenAt;delete a.gracia;saveUserData();
+  }
   if(revisarCronoOlvidado())return;
   startTick();
   $("miniStudy").classList.remove("hidden");renderNowCard();
@@ -2220,18 +2290,33 @@ async function requestWakeLock(){
   try{if(navigator.wakeLock&&document.visibilityState==="visible"&&!FOCUS.lock){FOCUS.lock=await navigator.wakeLock.request("screen");FOCUS.lock.addEventListener("release",function(){FOCUS.lock=null;});}}catch(e){}
 }
 function releaseWakeLock(){try{if(FOCUS.lock){FOCUS.lock.release();FOCUS.lock=null;}}catch(e){}}
+// Si es la propia app la que te manda fuera (Compartir por WhatsApp, Cómo llegar, Web, Llamar, fuente…), el árbol
+// te espera FOCUS_GRACE_APP_SEC en vez de 15 s: no es «salir de la app» (probador como usuario 31-12, historia 6).
+const FOCUS_GRACE_APP_SEC=180;
+document.addEventListener("click",function(e){
+  var t=e.target&&e.target.closest&&e.target.closest('a[target="_blank"],a[href^="tel:"],a[href^="mailto:"],#shareWa');
+  if(t&&focusActive())FOCUS.salidaApp=Date.now();
+},true);
+function graciaFoco(){return FOCUS.gracia||FOCUS_GRACE_SEC;}
 document.addEventListener("visibilitychange",function(){
   if(!focusActive())return;
   if(document.visibilityState==="hidden"){
+    if(FOCUS.hiddenAt)return; // ya estaba fuera (p. ej. el aviso que repite el navegador al descargar la página)
     FOCUS.hiddenAt=Date.now();
+    FOCUS.gracia=(FOCUS.salidaApp&&FOCUS.hiddenAt-FOCUS.salidaApp<5000)?FOCUS_GRACE_APP_SEC:FOCUS_GRACE_SEC;FOCUS.salidaApp=0;
+    if(DATA&&DATA.active)DATA.active.gracia=FOCUS.gracia;
+    // Se guarda por si el móvil cierra o recarga la app mientras está fuera (restaurarSesionActiva lo mira).
+    if(studyTimer.running&&DATA&&DATA.active){DATA.active.hiddenAt=FOCUS.hiddenAt;saveUserData();}
     // Aviso al salir (si hay permiso): todavía estás a tiempo de volver.
-    try{if(!FOCUS.withered&&"Notification" in window&&Notification.permission==="granted")new Notification("🌱 ¡Tu árbol te necesita!",{body:"Vuelve en "+FOCUS_GRACE_SEC+" s o se marchitará",icon:"icons/icon-192.png",tag:"bosque"});}catch(e){}
+    try{if(!FOCUS.withered&&"Notification" in window&&Notification.permission==="granted")new Notification("🌱 ¡Tu árbol te necesita!",{body:"Vuelve en "+(graciaFoco()>=120?Math.round(graciaFoco()/60)+" min":graciaFoco()+" s")+" o se marchitará",icon:"icons/icon-192.png",tag:"bosque"});}catch(e){}
     return;
   }
   requestWakeLock();
   if(FOCUS.hiddenAt){
-    var away=Math.round((Date.now()-FOCUS.hiddenAt)/1000);FOCUS.hiddenAt=0;
-    if(away>=FOCUS_GRACE_SEC&&!FOCUS.withered){FOCUS.withered=true;showToast("🥀 Tu árbol se ha marchitado: saliste "+away+" s de la app");}
+    var away=Math.round((Date.now()-FOCUS.hiddenAt)/1000),gr=graciaFoco();FOCUS.hiddenAt=0;FOCUS.gracia=0;
+    if(away>=gr&&!FOCUS.withered){FOCUS.withered=true;showToast("🥀 Tu árbol se ha marchitado: saliste "+(away>=120?Math.round(away/60)+" min":away+" s")+" de la app");}
+    else if(gr>FOCUS_GRACE_SEC&&away>=FOCUS_GRACE_SEC&&!FOCUS.withered)showToast("🌱 Tu árbol te ha esperado: saliste desde la app");
+    if(DATA&&DATA.active){delete DATA.active.hiddenAt;delete DATA.active.gracia;if(FOCUS.withered)DATA.active.withered=true;saveUserData();}
     renderFocusPlant();
   }
 });
@@ -2533,7 +2618,8 @@ function streakDays(){
   if(!DATA.sessions.length&&!(DATA.usedFreezeDates&&DATA.usedFreezeDates.length))return studyTimer.running?1:0;
   var days={};DATA.sessions.forEach(function(s){days[s.date]=true;});
   (DATA.usedFreezeDates||[]).forEach(function(dt){days[dt]=true;});
-  if(studyTimer.running)days[ymd()]=true;
+  // la sesión en marcha cuenta para el día en que empezó (stopStudy la guarda con esa fecha): pasada la medianoche no baja la racha
+  if(studyTimer.running)days[ymd(new Date(studyTimer.start))]=true;
   var streak=0;var d=new Date();
   for(;;){var k=ymd(d);if(days[k]){streak++;d.setDate(d.getDate()-1);}else{
     // permitir que hoy aún no tenga sesión sin romper la racha
@@ -2603,7 +2689,10 @@ function renderCal(){
     if(fevs.length)evs=evs.concat(fevs);
     cell.innerHTML='<div class="dnum">'+dn+'</div><div class="evlist">'+txts+'</div>'+(evs.length>2?'<span class="more">+'+(evs.length-2)+'</span>':'')+
       (evs.length?'<div class="evdots" aria-label="'+evs.length+' evento'+(evs.length>1?'s':'')+'">'+dots+'</div>':'');
-    (function(k){cell.addEventListener("click",function(){openDayModal(k);});})(key);
+    // Con teclado y lector de pantalla: el día se enfoca con Tab, dice su fecha y se abre con Enter o Espacio
+    cell.tabIndex=0;cell.setAttribute("role","button");
+    cell.setAttribute("aria-label",dn+" de "+MESES[m]+(key===todayStr?", hoy":"")+(evs.length?", "+evs.length+" evento"+(evs.length>1?"s":"")+": "+evs.map(function(ev){return ev.title;}).join(", "):""));
+    (function(k){cell.addEventListener("click",function(){openDayModal(k);});pulsableConTeclado(cell);})(key);
     grid.appendChild(cell);
   }
   if(typeof actualizarBadge==="function")actualizarBadge();
@@ -2635,8 +2724,10 @@ function renderCalProx(){
     return '<div class="prox-item ev-'+it.ev.type+'-txt" data-k="'+it.k+'"><div class="pd"><b>'+it.f.getDate()+'</b><small>'+DS[it.f.getDay()]+'</small></div>'+
       '<div class="pt"><b>'+escapeHTML(it.ev.title)+'</b><small>'+(TIPO[it.ev.type]||"")+' · '+cuando+(it.ev.shared?' · 👥':'')+'</small></div>'+(it.ev.type==="examen"&&it.ev.shared?prayCountMine(it.ev.id):'')+'</div>';
   }).join("");
-  el.querySelectorAll(".prox-item").forEach(function(x){x.addEventListener("click",function(){openDayModal(x.dataset.k);});});
+  el.querySelectorAll(".prox-item").forEach(function(x){x.tabIndex=0;x.setAttribute("role","button");x.addEventListener("click",function(){openDayModal(x.dataset.k);});pulsableConTeclado(x);});
 }
+// Enter o Espacio en un elemento con role="button" que no es <button> hace lo mismo que el clic
+function pulsableConTeclado(el){el.addEventListener("keydown",function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();el.click();}});}
 // La ventana de un día (openDayModal: añadir y borrar eventos) → app-extra.js
 
 /* ===================== PERFIL ===================== */
@@ -2722,6 +2813,8 @@ function computeBestStreak(){
 }
 function renderRecords(){
   var el=$("recordsGrid"); if(!el)return;
+  // 🧊 3/3: insignia de racha protegida junto al título (solo con el máximo; con menos no sale, nunca «te faltan»)
+  var rh=$("recHielo");if(rh)rh.classList.toggle("hidden",(DATA.streakFreezes||0)<3);
   if(!DATA.sessions.length){el.innerHTML='<div class="empty-note" style="grid-column:1/-1">Termina tu primera sesión para empezar a ganar récords</div>';return;}
   var maxMin=0,bestBib="—",totalMin=0,nb=bibsExploradas();
   DATA.sessions.forEach(function(s){totalMin+=s.min;if(s.min>maxMin){maxMin=s.min;bestBib=cortoNombre(s.bib||"—");}});
@@ -3423,8 +3516,10 @@ window.addEventListener("DOMContentLoaded",function(){
   $("btnAddFriend").addEventListener("click",socialAddFriendFromInput);
   $("btnCopyFriendCode").addEventListener("click",function(){var c=$("friendCode").textContent;if(c&&c!=="—"&&c!=="SIN CONFIG"){navigator.clipboard.writeText(c);showToast("Código copiado");}});
   $("chkSharePresence").addEventListener("change",function(){
-    if(this.checked&&!confirm("Tus amigos verán en qué biblioteca estás, nunca tu ubicación exacta. Se apaga sola a las 4 horas o cuando cierre la biblioteca.\n\nTambién verán tus sesiones terminadas. ¿Activar?")){this.checked=false;return;}
+    if(this.checked&&!confirm("Tus amigos verán en qué biblioteca estás, nunca tu ubicación exacta. Se apaga sola a las 4 horas o cuando cierre la biblioteca.\n\nTambién verán tus sesiones terminadas, también las de hoy. ¿Activar?")){this.checked=false;return;}
     DATA.sharePresence=this.checked;saveUserData();socialHeartbeat();
+    // Lo estudiado hoy antes de encenderlo también les llega (probador 27-12, historia 1: el primer árbol de una invitada no lo veía nadie)
+    if(this.checked){var hoy=ymd();(DATA.sessions||[]).filter(function(s){return s.id&&s.date===hoy;}).forEach(function(s){socialShareSession(s);});}
     showToast(this.checked?(DATA.invisible?"Activado, pero tienes el modo invisible puesto":"Tus amigos verán la biblioteca donde estudias"):"Has dejado de compartir tu biblioteca");});
   $("chkInvisible").addEventListener("change",function(){
     DATA.invisible=this.checked;saveUserData();
@@ -3500,7 +3595,8 @@ function statsHoy(){
   var hoy=ymd(),h={min:0,vivos:0,pomos:0,enBib:0,temprano:0,maxSes:0,social:0,agenda:0};
   DATA.sessions.forEach(function(s){if(s.date!==hoy)return;h.min+=s.min;if(s.focus!=="withered")h.vivos++;if(s.note==="Pomodoro")h.pomos++;
     if(s.bib&&s.bib!==NO_BIB)h.enBib++;if(s.ts&&new Date(s.ts).getHours()<10)h.temprano++;h.maxSes=Math.max(h.maxSes,s.min);});
-  if(studyTimer.running){var m=elapsedMin();h.min+=m;h.maxSes=Math.max(h.maxSes,m);if(new Date(studyTimer.start).getHours()<10&&ymd(new Date(studyTimer.start))===hoy)h.temprano=Math.max(h.temprano,1);
+  // solo si empezó hoy: una sesión que viene de anoche se guarda con la fecha de ayer y no cumple las misiones del día nuevo
+  if(studyTimer.running&&ymd(new Date(studyTimer.start))===hoy){var m=elapsedMin();h.min+=m;h.maxSes=Math.max(h.maxSes,m);if(new Date(studyTimer.start).getHours()<10)h.temprano=Math.max(h.temprano,1);
     if(studyTimer.bibIndex>=0)h.enBib=Math.max(h.enBib,1);}
   var a=DATA.acciones&&DATA.acciones.fecha===hoy?DATA.acciones:{};h.social=a.social||0;h.agenda=a.agenda||0;
   return h;

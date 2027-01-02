@@ -282,12 +282,13 @@ window.TEMPORADA_EXAMENES = [
     nota: "Fines de semana se entra desde el exterior por la rampa. Del 20 de enero vuelve a 9:00-20:30; cerrada el 29 ene (festividad de la UAM).",
     f: "https://biblioagenda.uam.es/hours", fv: "2026-11-15"
   },
-  // UCM: noticia de la Facultad de Farmacia (1-12-2026) sobre la Biblioteca María Zambrano (no está en el mapa: bib null).
+  // UCM: noticia de la Facultad de Farmacia (1-12-2026) sobre la Biblioteca María Zambrano. 2026-12-22: sí está en el mapa,
+  // como «Biblioteca María Zambrano (UCM)» (C. Profesor Aranguren s/n, Ciudad Universitaria; sin `h`), así que se enlaza.
   // Las aperturas de 24 h de dic (7, 9, 14, 16) quedan fuera de este periodo; aquí solo enero.
   {
     ciudad: "Madrid", provincia: "Madrid",
     espacio: "Biblioteca María Zambrano · Universidad Complutense, apertura de enero",
-    bib: null,
+    bib: "Biblioteca María Zambrano (UCM)",
     desde: "2027-01-02", hasta: "2027-01-24",
     horario: "7 a 21 ene de 9:00 a 1:00 y abierta 24 horas los días 11, 13, 18 y 20 ene; 2-5 y 22-24 ene de 9:00 a 21:00; cerrada 1 y 6 ene",
     nota: "La Biblioteca de Geografía e Historia abre el 9 y 10 de enero de 9:00 a 21:00.",
@@ -310,5 +311,155 @@ window.TEMPORADA_EXAMENES = [
     desde: "2027-01-07", hasta: "2027-01-24",
     horario: "7-10 y 16-17 ene de 9:00 a 21:00; 23-24 ene de 9:00 a 15:00; cerrada del 23 dic al 6 ene; el 25 ene vuelve el horario habitual",
     f: "https://aquibiblioteca.uc3m.es/2026/11/25/horarios-especiales-en-diciembre-y-enero/", fv: "2026-12-15"
+  },
+  // UMA: noticia «Apertura extraordinaria de bibliotecas durante el período de exámenes (diciembre 2026 - enero / febrero
+  // 2027)» (03-12-2026), con fechas y año en cada tramo; la de Navidad (16-12-2026, newsitem/165173) repite lo mismo del
+  // 23 dic al 5 ene. Sin `semana`: el cierre a las 2:00 no cabe en el formato. La General casa con «Biblioteca de la
+  // Universidad de Málaga» (su `h.f` es la página de la Biblioteca General de la UMA); Ciencias, Económicas y Medicina no
+  // están en el mapa.
+  {
+    ciudad: "Málaga", provincia: "Málaga",
+    espacio: "Biblioteca General · Universidad de Málaga (Teatinos)",
+    bib: "Biblioteca de la Universidad de Málaga",
+    desde: "2026-12-23", hasta: "2027-02-11",
+    horario: "23 dic-5 ene de 9:00 a 21:00, también fines de semana y festivos (24 y 31 dic y 5 ene, de 9:00 a 15:00); 7 ene-11 feb, todos los días de 9:00 a 2:00 de la madrugada; cerrada 25, 26 y 27 dic y 1 y 6 ene",
+    nota: "Reserva previa de puesto en Affluences obligatoria (desde el 17 dic), solo para la comunidad universitaria con cuenta @uma.es. Se desaloja 10 minutos antes del cierre.",
+    f: "https://www.uma.es/cms/base/redireccion_publica/news/newsitem/164957/", fv: "2026-12-22",
+    cerrado: [["2026-12-25","2026-12-27"],["2027-01-01","2027-01-01"],["2027-01-06","2027-01-06"]]
+  },
+  {
+    ciudad: "Málaga", provincia: "Málaga",
+    espacio: "Biblioteca de Ciencias · Universidad de Málaga (Teatinos)",
+    bib: null,
+    desde: "2027-01-02", hasta: "2027-01-31",
+    horario: "2-4 ene de 9:00 a 21:00 (también fin de semana); 5 ene de 9:00 a 15:00; cerrada 6 ene; 7-31 ene, todos los días de 9:00 a 2:00 de la madrugada",
+    nota: "Reserva previa de puesto en Affluences obligatoria, solo para la comunidad universitaria con cuenta @uma.es. Se desaloja 10 minutos antes del cierre.",
+    f: "https://www.uma.es/cms/base/redireccion_publica/news/newsitem/164957/", fv: "2026-12-22",
+    cerrado: [["2027-01-06","2027-01-06"]]
+  },
+  {
+    ciudad: "Málaga", provincia: "Málaga",
+    espacio: "Biblioteca de Ciencias Económicas y Empresariales · Universidad de Málaga",
+    bib: null,
+    desde: "2027-01-07", hasta: "2027-02-07",
+    horario: "7-31 ene, todos los días (también fines de semana y festivos) de 9:00 a 2:00 de la madrugada; 6 y 7 feb de 9:00 a 21:00",
+    nota: "Reserva previa de puesto en Affluences obligatoria, solo para la comunidad universitaria con cuenta @uma.es. Se desaloja 10 minutos antes del cierre.",
+    f: "https://www.uma.es/cms/base/redireccion_publica/news/newsitem/164957/", fv: "2026-12-22"
+  },
+  {
+    ciudad: "Málaga", provincia: "Málaga",
+    espacio: "Biblioteca de Medicina · Universidad de Málaga",
+    bib: null,
+    desde: "2027-01-07", hasta: "2027-01-31",
+    horario: "todos los días, también fines de semana y festivos, de 9:00 a 0:00 (medianoche)",
+    nota: "Reserva previa de puesto en Affluences obligatoria, solo para la comunidad universitaria con cuenta @uma.es. Se desaloja 10 minutos antes del cierre.",
+    f: "https://www.uma.es/cms/base/redireccion_publica/news/newsitem/164957/", fv: "2026-12-22"
+  },
+  // Universidad de Sevilla: «Horario de Navidad de las Salas de Estudio 24 horas» (cat.us.es, 17-12-2026): «Del 22 de
+  // diciembre al 6 de enero» (sin año en la frase; publicada el 17-12-2026, así que dic = 2026 y ene = 2027), todos los días
+  // de 9:00 a 21:00, cerradas 24, 25 y 31 dic y 1 y 6 ene. Son salas de estudio de las facultades, no las bibliotecas: `bib`
+  // null (la «Biblioteca Facultad de Derecho» del mapa tiene otro horario). En Navidad NO abren 24 h.
+  {
+    ciudad: "Sevilla", provincia: "Sevilla",
+    espacio: "Sala de estudio · Campus Ramón y Cajal (1), Facultad de Ciencias Económicas y Empresariales y anexo de Turismo · Universidad de Sevilla",
+    bib: null,
+    desde: "2026-12-22", hasta: "2027-01-06",
+    horario: "todos los días de 9:00 a 21:00 (en Navidad no abre de noche); cerrada 24, 25 y 31 dic y 1 y 6 ene",
+    f: "https://cat.us.es/noticias/horario-de-navidad-de-las-salas-de-estudio-24-horas", fv: "2026-12-22",
+    cerrado: [["2026-12-24","2026-12-25"],["2026-12-31","2027-01-01"],["2027-01-06","2027-01-06"]]
+  },
+  {
+    ciudad: "Sevilla", provincia: "Sevilla",
+    espacio: "Sala de estudio · Campus Ramón y Cajal (2) «Pirotecnia», Facultades de Derecho y de Ciencias del Trabajo · Universidad de Sevilla",
+    bib: null,
+    desde: "2026-12-22", hasta: "2027-01-06",
+    horario: "todos los días de 9:00 a 21:00 (en Navidad no abre de noche); cerrada 24, 25 y 31 dic y 1 y 6 ene",
+    f: "https://cat.us.es/noticias/horario-de-navidad-de-las-salas-de-estudio-24-horas", fv: "2026-12-22",
+    cerrado: [["2026-12-24","2026-12-25"],["2026-12-31","2027-01-01"],["2027-01-06","2027-01-06"]]
+  },
+  {
+    ciudad: "Sevilla", provincia: "Sevilla",
+    espacio: "Sala de estudio · Campus Macarena, Facultad de Medicina · Universidad de Sevilla",
+    bib: null,
+    desde: "2026-12-22", hasta: "2027-01-06",
+    horario: "todos los días de 9:00 a 21:00 (en Navidad no abre de noche); cerrada 24, 25 y 31 dic y 1 y 6 ene",
+    f: "https://cat.us.es/noticias/horario-de-navidad-de-las-salas-de-estudio-24-horas", fv: "2026-12-22",
+    cerrado: [["2026-12-24","2026-12-25"],["2026-12-31","2027-01-01"],["2027-01-06","2027-01-06"]]
+  },
+  {
+    ciudad: "Sevilla", provincia: "Sevilla",
+    espacio: "Sala de estudio · Campus Reina Mercedes (1), Facultad de Matemáticas · Universidad de Sevilla",
+    bib: null,
+    desde: "2026-12-22", hasta: "2027-01-06",
+    horario: "todos los días de 9:00 a 21:00 (en Navidad no abre de noche); cerrada 24, 25 y 31 dic y 1 y 6 ene",
+    f: "https://cat.us.es/noticias/horario-de-navidad-de-las-salas-de-estudio-24-horas", fv: "2026-12-22",
+    cerrado: [["2026-12-24","2026-12-25"],["2026-12-31","2027-01-01"],["2027-01-06","2027-01-06"]]
+  },
+  {
+    ciudad: "Sevilla", provincia: "Sevilla",
+    espacio: "Sala de estudio · Campus Reina Mercedes (2), E.T.S. de Arquitectura · Universidad de Sevilla",
+    bib: null,
+    desde: "2026-12-22", hasta: "2027-01-06",
+    horario: "todos los días de 9:00 a 21:00 (en Navidad no abre de noche); cerrada 24, 25 y 31 dic y 1 y 6 ene",
+    nota: "La US pide consultar antes de ir la página de horarios de la Escuela, por si hay cambios.",
+    f: "https://cat.us.es/noticias/horario-de-navidad-de-las-salas-de-estudio-24-horas", fv: "2026-12-22",
+    cerrado: [["2026-12-24","2026-12-25"],["2026-12-31","2027-01-01"],["2027-01-06","2027-01-06"]]
+  },
+  // UAM: noticia «Ampliación horaria invierno 2026» de las bibliotecas (26-11-2026), con «enero 2027» explícito. Aquí solo
+  // enero (las fechas de diciembre de Medicina ya han pasado). Ciencias casa con «Biblioteca de Ciencias UAM»; la de
+  // Medicina no está en el mapa. La Sala Búho tiene sus propias entradas más arriba.
+  {
+    ciudad: "Madrid", provincia: "Madrid",
+    espacio: "Biblioteca de Ciencias · Universidad Autónoma de Madrid (Cantoblanco), fines de semana de enero",
+    bib: "Biblioteca de Ciencias UAM",
+    desde: "2027-01-09", hasta: "2027-01-17",
+    horario: "abre también los sábados y domingos 9, 10, 16 y 17 ene, de 9:00 a 20:30",
+    f: "https://www.uam.es/uam/vida-universitaria/bibliotecas/noticias/ampliacion-horaria-invierno-2026", fv: "2026-12-22"
+  },
+  {
+    ciudad: "Madrid", provincia: "Madrid",
+    espacio: "Biblioteca de Medicina · Universidad Autónoma de Madrid, ampliación de enero",
+    bib: null,
+    desde: "2027-01-09", hasta: "2027-01-19",
+    horario: "amplía hasta las 23:30 (de 20:30 a 23:30) los días 11, 12, 13, 14, 18 y 19 ene; abre también los sábados 9 y 16 ene, de 9:00 a 20:30",
+    f: "https://www.uam.es/uam/vida-universitaria/bibliotecas/noticias/ampliacion-horaria-invierno-2026", fv: "2026-12-22"
+  },
+  // USC: «Publicados os horarios extraordinarios das bibliotecas da USC» (30-11-2026) y su PDF «comunicacion-oferta-definitiva-
+  // primeiro-semestre-26-27» (cabecera «CURSO 26/27», fechas con año: «Do 7 ao 22 de xaneiro de 2027»). Aquí solo enero
+  // (el tramo del 5 al 18 dic ya pasó). El PDF dice que el 24 y 31 dic hay «horario especial reducido» (sin horas) y que el 25
+  // dic y el 1 ene están cerradas; del 6 ene no dice nada, así que no se marca. Fines de semana y festivos de fuera de estos
+  // tramos: Concepción Arenal e Intercentros, 10:00-19:30. Sin `semana`: hace falta el horario de cada día del periodo.
+  // La Sala de lectura de Dereito no está en el mapa (`bib: null`).
+  {
+    ciudad: "Santiago de Compostela", provincia: "A Coruña",
+    espacio: "Biblioteca Concepción Arenal · Universidade de Santiago de Compostela (Campus Vida)",
+    bib: "Biblioteca Concepción Arenal",
+    desde: "2027-01-02", hasta: "2027-01-22",
+    horario: "2-6 ene de 8:30 a 22:00; 7-22 ene, de lunes a domingo de 8:30 a 0:00",
+    f: "https://assets.usc.gal/sites/default/files/paragraphs/moreinfo/2026-11/comunicacion-oferta-definitiva-primeiro-semestre-26-27.pdf", fv: "2026-12-22"
+  },
+  {
+    ciudad: "Santiago de Compostela", provincia: "A Coruña",
+    espacio: "Sala de lectura da Facultade de Dereito · Universidade de Santiago de Compostela",
+    bib: null,
+    desde: "2027-01-02", hasta: "2027-01-22",
+    horario: "2-6 ene de 8:30 a 0:00; 7-22 ene, abierta 24 horas de lunes a domingo (cierra 1 hora para limpieza)",
+    f: "https://assets.usc.gal/sites/default/files/paragraphs/moreinfo/2026-11/comunicacion-oferta-definitiva-primeiro-semestre-26-27.pdf", fv: "2026-12-22"
+  },
+  {
+    ciudad: "Santiago de Compostela", provincia: "A Coruña",
+    espacio: "Biblioteca da Facultade de Ciencias Económicas e Empresariais · Universidade de Santiago de Compostela",
+    bib: "Biblioteca da Facultade de Ciencias Económicas e Empresariais",
+    desde: "2027-01-07", hasta: "2027-01-22",
+    horario: "de lunes a domingo de 8:30 a 22:00",
+    f: "https://assets.usc.gal/sites/default/files/paragraphs/moreinfo/2026-11/comunicacion-oferta-definitiva-primeiro-semestre-26-27.pdf", fv: "2026-12-22"
+  },
+  {
+    ciudad: "Lugo", provincia: "Lugo",
+    espacio: "Biblioteca Intercentros · Universidade de Santiago de Compostela (campus de Lugo)",
+    bib: "Biblioteca Intercentros de Lugo",
+    desde: "2027-01-02", hasta: "2027-01-22",
+    horario: "2-6 ene de 8:30 a 0:00; 7-22 ene, de lunes a domingo de 8:30 a 0:00",
+    f: "https://assets.usc.gal/sites/default/files/paragraphs/moreinfo/2026-11/comunicacion-oferta-definitiva-primeiro-semestre-26-27.pdf", fv: "2026-12-22"
   }
 ];

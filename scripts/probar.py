@@ -1268,6 +1268,29 @@ PRUEBAS = [
         if(document.querySelector('#modalRoot .rs-huecos').getAttribute('aria-label')!=='2 de 3 congeladores')return 'con 2 cambia el aria-label';
         return true;
       }finally{clearTimeout(abrirRacha.t);k.forEach(x=>DATA[x]=o[x]);closeModal();}"""),
+    ("en el Perfil, con 3 de 3 🧊 sale junto a «Tus récords» la insignia «🧊 3/3 · racha protegida» (--ok-tx, --fs-xs, 700, fondo --acento-tenue, --r-pill, ≥ 44 px táctiles, aria-label) que abre abrirRacha('hielo') con los congeladores resaltados; con 2 no sale", """
+      await cargarExtra();
+      var k=['streakFreezes'],o={};k.forEach(x=>o[x]=DATA[x]);
+      try{
+        closeModal();DATA.streakFreezes=3;goView('profile');renderRecords();
+        var b=$('recHielo'),p=b&&b.querySelector('span');
+        if(!b||b.classList.contains('hidden')||!b.offsetParent)return 'con 3 no sale';
+        if(b.tagName!=='BUTTON'||!/3 de 3 congeladores/.test(b.getAttribute('aria-label')||''))return 'no es botón accesible';
+        if(p.textContent!=='🧊 3/3 · racha protegida')return 'texto: '+p.textContent;
+        if(!b.closest('.section-title')||!/Tus récords/.test(b.closest('.section-title').textContent))return 'no va junto a «Tus récords»';
+        var t=document.createElement('i');t.style.color='var(--ok-tx)';t.style.fontSize='var(--fs-xs)';t.style.background='var(--acento-tenue)';document.body.appendChild(t);var ct=getComputedStyle(t),col=ct.color,fs=ct.fontSize,bg=ct.backgroundColor;t.remove();
+        var e=getComputedStyle(p);
+        if(e.color!==col||e.fontSize!==fs||e.fontWeight!=='700'||e.backgroundColor!==bg)return 'estilo: '+[e.color,e.fontSize,e.fontWeight,e.backgroundColor];
+        if(parseFloat(e.borderTopLeftRadius)<99)return 'no es píldora';
+        var r=b.getBoundingClientRect();if(r.height<44)return 'área táctil '+r.height;
+        if(document.documentElement.scrollWidth>innerWidth)return 'desborda en horizontal';
+        b.click();
+        var h=document.querySelector('#modalRoot .racha-stats .rs-hielo');
+        if(!h||!h.classList.contains('rs-foco'))return 'no abre la racha con los 🧊 resaltados';
+        closeModal();DATA.streakFreezes=2;renderRecords();
+        if(!$('recHielo').classList.contains('hidden'))return 'con 2 también sale';
+        return true;
+      }finally{clearTimeout(abrirRacha.t);k.forEach(x=>DATA[x]=o[x]);closeModal();renderRecords();}"""),
     ("tras el 🧊 del cofre, tocar su insignia «🧊 N» abre la racha y el hueco recién llenado (el último i.lleno) rebota una vez con svRebote; desde «🧊 ✓» o la pastilla, quieto; con reducir movimiento, sin animación", """
       await cargarExtra();
       var k=['streakFreezes'],o={};k.forEach(x=>o[x]=DATA[x]);
@@ -1792,6 +1815,24 @@ PRUEBAS = [
       $('evTitle').value='Examen prueba';$('evAdd').click();await new Promise(r=>setTimeout(r,200));
       var ok=(DATA.events[k]||[]).some(e=>e.title==='Examen prueba');renderStudy();
       return ok && $('examChip').innerText.indexOf('Examen prueba')>=0 || 'no aparece el examen';"""),
+    # Probador como usuario 27-12 (historia 10, 🔴): solo con teclado (o lector de pantalla) no se podía abrir ningún día de
+    # la Agenda ni un examen de «Próximos»: eran <div> con clic, sin foco ni rol, así que no había forma de apuntar un examen.
+    ("agenda con teclado: los días y «Próximos» se enfocan, se anuncian y abren con Enter", """
+      closeModal();goView('cal');calRef=new Date();renderCal();
+      var c=[...document.querySelectorAll('#calGrid .cal-cell:not(.empty)')],f=[];
+      if(!c.length)return 'sin días en la cuadrícula';
+      if(c.some(x=>x.tabIndex<0))f.push('hay días que no se pueden enfocar con Tab');
+      if(c.some(x=>x.getAttribute('role')!=='button'))f.push('los días no tienen role="button"');
+      var hoy=document.querySelector('#calGrid .cal-cell.today');
+      if(!hoy||!/de [a-z]+/.test(hoy.getAttribute('aria-label')||''))f.push('el día de hoy no dice su fecha al lector («'+(hoy&&hoy.getAttribute('aria-label'))+'»)');
+      if(hoy){hoy.dispatchEvent(new KeyboardEvent('keydown',{key:'Enter',bubbles:true}));await new Promise(r=>setTimeout(r,250));
+        if(!$('evTitle'))f.push('Enter en un día no abre la ventana para añadir');closeModal();}
+      var p=document.querySelector('#calProx .prox-item');
+      if(p){if(p.tabIndex<0||p.getAttribute('role')!=='button')f.push('los exámenes de «Próximos» no se pueden enfocar');
+        else{p.dispatchEvent(new KeyboardEvent('keydown',{key:' ',bubbles:true}));await new Promise(r=>setTimeout(r,250));
+          if(!$('evTitle'))f.push('Espacio en un examen de «Próximos» no abre su día');closeModal();}}
+      else f.push('sin exámenes en «Próximos» para probar (la prueba anterior apunta uno)');
+      goView('map');return !f.length||f.join('; ');"""),
     ("agenda: aviso «🙏 N amigos rezan por tu examen de mañana» solo con rezos reales", """
       goView('cal');var m=new Date();m.setDate(m.getDate()+1);var k=ymd(m),el=$('calRezos'),t=()=>el.innerText;
       var oc=socialClient,ou=SOCIAL.user,opc=SOCIAL.prayerCounts,opm=SOCIAL.prayedByMe,filas=[],fallo=false;
@@ -1839,6 +1880,14 @@ PRUEBAS = [
       if(con.length){await cargarExtra();openBibDetailModal(con[0]);var a=document.querySelector('#modalRoot .ex-nota a');closeModal();
         if(!a||a.getAttribute('href')!==examenDeBib(BIBLIOTECAS[con[0]]).f)return 'la ficha no enlaza la fuente';}
       return true;"""),
+    # Probador 24-12-2026 (historia 8): la General de la UMA y las dos de la UAH salían «Abierta» el 25-12, el 1-1 y el 6-1
+    # aunque su entrada trae `cerrado` con fuente: sin `semana` se ignoraba también `cerrado`.
+    ("temporada de exámenes: los días `cerrado` de la fuente salen cerrados aunque la entrada no traiga `semana`", """
+      var raw=window.TEMPORADA_EXAMENES||[],mal=[];
+      for(const e of raw){if(!e.bib||!e.cerrado)continue;var b=BIBLIOTECAS.find(x=>x.nombre===e.bib);if(!b||b.sinHorario)continue;
+        for(const c of e.cerrado){var d=new Date(c[0]+'T12:00:00');
+          if(estadoBib(b,d)||(horarioVigente(b,d)[d.getDay()]||[]).length)mal.push(e.bib+' el '+c[0]);}}
+      return mal.length?'sale abierta un día que su fuente da por cerrado: '+mal.join('; '):true;"""),
     ("historial: «✅ N misiones · +N 🌰» bajo la sesión que las cumplió, nada en las demás", r"""
       goView('study');await new Promise(r=>setTimeout(r,200));
       var os=DATA.sessions,om=DATA.misiones,ot=feedTab;
@@ -2619,6 +2668,553 @@ async def main():
         fallo_bv += e7
         await c7.close()
         res["pruebas"]["usuario nuevo que llega por /#bib=<i>-x&o=c o #study=: ve la ficha sin la bienvenida encima, y la bienvenida sale en la siguiente visita sin enlace"] = True if not fallo_bv else "; ".join(fallo_bv)
+        # --- crear cuenta después de la bienvenida (probador como usuario 23-12, 🔴): no vuelve a salir «1 de 3» ---
+        # Lucía hace la bienvenida sin cuenta (sin sesiones ni exámenes aún), crea su cuenta y la app le repetía
+        # «¿Qué estudias?» y perdía lo elegido (perfil, biblioteca habitual). En modo local (Supabase no se carga aquí).
+        fallo_reg = []
+        c8, p8 = await nueva_pagina()
+        p8.on("pageerror", lambda e: fallo_reg.append("error JS: " + str(e)[:200]))
+        await p8.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+        try:
+            await p8.wait_for_selector("#modalRoot .pick-list button[data-p=uni]", timeout=10000)
+            await p8.click("#modalRoot .pick-list button[data-p=uni]")
+            await p8.click("#obNext")
+            await p8.click("#obDone")
+            await p8.evaluate("()=>abrirLogin('reg')")
+            await p8.fill("#inName", "Lucía")
+            await p8.fill("#inEmail", "lucia@ejemplo.com")
+            await p8.fill("#inPass", "clave1234")
+            await p8.click("#authBtn")
+            await p8.wait_for_function("CURRENT==='lucia@ejemplo.com'", timeout=10000)
+            await p8.wait_for_timeout(1200)
+            fallo_reg += await p8.evaluate("""()=>{var f=[];
+              if(/Qué estudias/.test($('modalRoot').innerText))f.push('tras crear la cuenta vuelve a salir la bienvenida «1 de 3»');
+              if(!DATA.onboarded)f.push('la cuenta nueva no tiene la bienvenida como vista');
+              if(DATA.perfil!=='uni')f.push('se pierde el perfil elegido en la bienvenida ('+DATA.perfil+')');
+              return f;}""")
+        except Exception as e:  # noqa
+            fallo_reg.append("no se pudo jugar: " + str(e)[:160])
+        await c8.close()
+        res["pruebas"]["crear cuenta tras la bienvenida sin cuenta: no repite «1 de 3» y conserva el perfil elegido"] = True if not fallo_reg else "; ".join(fallo_reg)
+        # --- historias de amigos en la barra de Amigos (probador como usuario 23-12 tarde, 🔴) ---
+        # Javi (amigo aceptado) ha compartido una sesión hoy; Lucía abre la app con su cuenta y entra en Amigos: su
+        # historia debe salir en #storiesBar sin pasar antes por Estudio → «Amigos» (antes SOCIAL.friendSessions solo
+        # se cargaba desde ese feed y la barra salía vacía). Supabase simulado en la página, solo lectura.
+        fallo_st = []
+        c9, p9 = await nueva_pagina()
+        p9.on("pageerror", lambda e: fallo_st.append("error JS: " + str(e)[:200]))
+        await p9.add_init_script("""(function(){
+          var hoy=new Date(), d=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:hoy.toISOString()}],
+            shared_sessions:[{owner_id:'javi',local_id:'s1',bib_name:'Biblioteca',minutes:95,date:d,created_at:hoy.toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='gte')return String(r[c])>=String(v);
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(){this.w=true;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in'||m==='gte')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p9.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p9.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            await p9.evaluate("()=>{if(typeof closeModal==='function')closeModal();goView('friends');}")
+            try:
+                await p9.wait_for_function("[...document.querySelectorAll('#storiesBar .story')].some(b=>/Javi/.test(b.innerText))", timeout=5000)
+            except Exception:
+                fallo_st.append("la historia de Javi (amigo, sesión compartida hoy) no sale en la barra de Amigos hasta abrir Estudio → «Amigos»")
+        except Exception as e:  # noqa
+            fallo_st.append("no se pudo jugar: " + str(e)[:160])
+        await c9.close()
+        res["pruebas"]["historias de amigos: la de un amigo con sesión compartida hoy sale en la barra de Amigos sin abrir antes el feed de Estudio"] = True if not fallo_st else "; ".join(fallo_st)
+        # --- kudos recibidos: quien estudió se entera (probador como usuario 25-12, historia 4, 🔴) ---
+        # Lucía (amiga) le dio kudos a la sesión de 2 h de Javi; Javi abre la app con su cuenta: debe salirle un aviso
+        # «👏 Lucía te ha dado kudos…» sin buscarlo (antes solo los rezos avisaban y los kudos no llegaban a nadie).
+        fallo_kd = []
+        c10, p10 = await nueva_pagina()
+        p10.on("pageerror", lambda e: fallo_kd.append("error JS: " + str(e)[:200]))
+        await p10.add_init_script("""(function(){
+          var hoy=new Date();
+          window.__toasts=[];new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('toast'))window.__toasts.push(n.textContent);});});}).observe(document,{childList:true,subtree:true});
+          var T={profiles:[{id:'yo',name:'Javi',friend_code:'BBBB2222'},{id:'lucia',name:'Lucía',friend_code:'AAAA1111'}],
+            friendships:[{id:'f1',requester_id:'yo',addressee_id:'lucia',status:'accepted',created_at:hoy.toISOString()}],
+            kudos:[{session_local_id:'s1',session_owner_id:'yo',giver_id:'lucia',giver_name:'Lucía',created_at:hoy.toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(){this.w=true;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'javi@ejemplo.com',user_metadata:{name:'Javi'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p10.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p10.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            try:
+                await p10.wait_for_function("(window.__toasts||[]).some(t=>/Lucía/.test(t)&&/kudos/i.test(t))", timeout=5000)
+            except Exception:
+                fallo_kd.append("Javi no recibe ningún aviso de los kudos que le dio Lucía (avisos vistos: " + str(await p10.evaluate("window.__toasts||[]"))[:160] + ")")
+        except Exception as e:  # noqa
+            fallo_kd.append("no se pudo jugar: " + str(e)[:160])
+        await c10.close()
+        res["pruebas"]["kudos recibidos: al abrir la app, quien estudió ve «👏 Lucía te ha dado kudos» sin buscarlo"] = True if not fallo_kd else "; ".join(fallo_kd)
+        # --- kudos con doble toque en la historia de un amigo (probador como usuario 30-12, historia 4, 🔴) ---
+        # Javi ha compartido dos sesiones hoy; Lucía abre su historia en la barra de Amigos y toca dos veces la tarjeta,
+        # como dice el pie «o toca dos veces». Debe darle kudos a ESA sesión y seguir en ella. Antes .sv-body tenía
+        # pointer-events:none y las zonas de toque .sv-tap tapaban toda la tarjeta: el primer toque pasaba a la siguiente
+        # sesión, el segundo cerraba la historia y no se daba ningún kudos.
+        fallo_sv = []
+        c13, p13 = await nueva_pagina()
+        p13.on("pageerror", lambda e: fallo_sv.append("error JS: " + str(e)[:200]))
+        await p13.add_init_script("""(function(){
+          var hoy=new Date(), d=hoy.getFullYear()+'-'+String(hoy.getMonth()+1).padStart(2,'0')+'-'+String(hoy.getDate()).padStart(2,'0');
+          window.__ins=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:hoy.toISOString()}],
+            shared_sessions:[{owner_id:'javi',local_id:'s1',bib_name:'Biblioteca Nacional de España',minutes:72,date:d,created_at:new Date(hoy-3600e3).toISOString()},
+                             {owner_id:'javi',local_id:'s2',bib_name:'Biblioteca Nacional de España',minutes:50,date:d,created_at:hoy.toISOString()}],
+            kudos:[]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='gte')return String(r[c])>=String(v);
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          Q.prototype.insert=function(b){this.w=true;if(this.t==='kudos'){window.__ins.push(b);T.kudos.push(b);}return this;};
+          ['upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(){this.w=true;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in'||m==='gte')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p13.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p13.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            await p13.evaluate("()=>{if(typeof closeModal==='function')closeModal();goView('friends');}")
+            await p13.wait_for_function("[...document.querySelectorAll('#storiesBar .story')].some(b=>/Javi/.test(b.innerText))", timeout=5000)
+            await p13.evaluate("()=>{[...document.querySelectorAll('#storiesBar .story')].find(b=>/Javi/.test(b.innerText)).click();}")
+            await p13.wait_for_selector("#storyViewer", timeout=3000)
+            await p13.wait_for_timeout(300)
+            antes = await p13.evaluate("STORIES.slide")
+            await p13.mouse.dblclick(300, 400)  # dos toques seguidos en la tarjeta (lado derecho)
+            await p13.wait_for_timeout(900)
+            ins = await p13.evaluate("window.__ins")
+            estado = await p13.evaluate("document.getElementById('storyViewer')?STORIES.slide:'cerrada'")
+            if not any(k.get("session_local_id") == "s1" for k in ins):
+                fallo_sv.append(f"el doble toque no da kudos a la sesión que se ve (kudos enviados: {ins}; historia tras el doble toque: {estado})")
+            if estado != antes:
+                fallo_sv.append(f"el doble toque cambia de tarjeta o cierra la historia (antes en la {antes}, después: {estado})")
+        except Exception as e:  # noqa
+            fallo_sv.append("no se pudo jugar: " + str(e)[:160])
+        await c13.close()
+        res["pruebas"]["kudos con doble toque en la historia de un amigo: da kudos a esa sesión y no pasa de tarjeta ni la cierra"] = True if not fallo_sv else "; ".join(fallo_sv)
+        # --- encender «Compartir tu actividad» comparte lo estudiado hoy (probador como usuario 27-12, historia 1, 🔴) ---
+        # Lucía llega invitada por Javi, se hacen amigos y planta su primer árbol (25 min) con el interruptor apagado (es lo
+        # que viene por defecto). Al encenderlo, la ventana dice «También verán tus sesiones terminadas»: la de hoy debe
+        # llegar a shared_sessions. Antes solo se compartían las sesiones terminadas DESPUÉS de encenderlo y Javi no veía nada.
+        fallo_sh = []
+        c12, p12 = await nueva_pagina()
+        p12.on("pageerror", lambda e: fallo_sh.append("error JS: " + str(e)[:200]))
+        p12.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        await p12.add_init_script("""(function(){
+          var hoy=new Date();window.__upserts=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'yo',addressee_id:'javi',status:'accepted',created_at:hoy.toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','update','delete'].forEach(function(m){Q.prototype[m]=function(){this.w=true;return this;};});
+          Q.prototype.upsert=function(v){this.w=true;if(this.t==='shared_sessions')window.__upserts.push(v);return this;};
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p12.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p12.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            r12 = await p12.evaluate("""async()=>{
+              if(typeof closeModal==='function')closeModal();
+              DATA.sharePresence=false;var c=document.getElementById('chkSharePresence');c.checked=false;
+              DATA.sessions.push({id:'primer-arbol',date:ymd(),min:25,sec:1500,bib:'Biblioteca Universidad de Navarra · Central',ts:Date.now(),verif:false,prod:null,note:'',offering:'',subject:null,focus:'ok'});
+              DATA.sessions.push({id:'de-ayer',date:ymd(new Date(Date.now()-864e5)),min:40,sec:2400,bib:'Biblioteca de Navarra',ts:Date.now()-864e5,verif:false,prod:null,note:'',offering:'',subject:null,focus:'ok'});
+              saveUserData();window.__upserts=[];
+              c.click();await new Promise(r=>setTimeout(r,600));
+              return {on:!!DATA.sharePresence,ids:window.__upserts.map(u=>u.local_id)};}""")
+            if not r12["on"]:
+                fallo_sh.append("el interruptor no se queda encendido")
+            elif "primer-arbol" not in r12["ids"]:
+                fallo_sh.append("al encender «Compartir tu actividad», la sesión de hoy (25 min, el primer árbol) no se comparte con los amigos: subidas " + str(r12["ids"]))
+            elif "de-ayer" in r12["ids"]:
+                fallo_sh.append("al encenderlo se comparten también sesiones de días anteriores (solo deben ir las de hoy)")
+        except Exception as e:  # noqa
+            fallo_sh.append("no se pudo jugar: " + str(e)[:160])
+        await c12.close()
+        res["pruebas"]["compartir actividad: al encenderlo, lo estudiado hoy (el primer árbol) llega a los amigos"] = True if not fallo_sh else "; ".join(fallo_sh)
+        # --- bloquear a un amigo rompe la amistad (probador como usuario 28-12, historia 3, 🔴) ---
+        # Lucía bloquea a Javi (amigo aceptado) con ⋯ → «Bloquear». El bloqueo solo filtraba lo que ve ella: la amistad seguía
+        # aceptada y Javi seguía viendo en qué biblioteca está ahora, sus sesiones y sus exámenes. Debe borrarse la amistad.
+        fallo_bl = []
+        c13, p13 = await nueva_pagina()
+        p13.on("pageerror", lambda e: fallo_bl.append("error JS: " + str(e)[:200]))
+        p13.on("dialog", lambda d: asyncio.ensure_future(d.accept()))
+        await p13.add_init_script("""(function(){
+          var hoy=new Date();
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:hoy.toISOString()}],user_blocks:[]};
+          window.__T=T;
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.op='select';this.v=null;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(v){this.op=m;this.v=v;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,tab=T[me.t]||(T[me.t]=[]);
+            var rows=tab.filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            // solo se pueden borrar amistades en las que participas (RLS «friendships delete participant»)
+            if(me.op==='delete'){rows.forEach(function(r){if(me.t!=='friendships'||r.requester_id==='yo'||r.addressee_id==='yo')tab.splice(tab.indexOf(r),1);});rows=[];}
+            else if(me.op==='insert'){(Array.isArray(me.v)?me.v:[me.v]).forEach(function(v){tab.push(v);});rows=[];}
+            else if(me.op!=='select')rows=[];
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.op==='select'?rows:null),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p13.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p13.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            r13 = await p13.evaluate("""async()=>{
+              if(typeof closeModal==='function')closeModal();
+              await cargarExtra();await bloquearUsuario('javi','Javi');await new Promise(r=>setTimeout(r,600));
+              return {bloq:window.__T.user_blocks.length,amist:window.__T.friendships.length,amigos:SOCIAL.friends.length};}""")
+            if not r13["bloq"]:
+                fallo_bl.append("el bloqueo no se guarda en user_blocks")
+            if r13["amist"]:
+                fallo_bl.append("bloquear a un amigo no rompe la amistad: el bloqueado sigue viendo en qué biblioteca estás, tus sesiones y tus exámenes")
+            elif r13["amigos"]:
+                fallo_bl.append("tras bloquear, el bloqueado sigue en SOCIAL.friends")
+        except Exception as e:  # noqa
+            fallo_bl.append("no se pudo jugar: " + str(e)[:160])
+        await c13.close()
+        res["pruebas"]["bloquear a un amigo rompe la amistad: deja de ver tu biblioteca, tus sesiones y tus exámenes"] = True if not fallo_bl else "; ".join(fallo_bl)
+        # --- el árbol no se marchita porque el móvil recargue la app (probador como usuario 26-12, historia 6, 🔴) ---
+        # Javi estudia, sale 3 s a otra app y el sistema le recarga la página (iOS/Android lo hacen a menudo): al volver,
+        # el árbol debe seguir vivo (la regla es «más de 15 s fuera»). Si estuvo fuera 40 s, sí se marchita y se le dice
+        # por qué. Antes, cualquier recarga lo marchitaba sin explicación.
+        fallo_rc = []
+        for fuera_s, debe in ((3, False), (40, True)):
+            c11, p11 = await nueva_pagina()
+            p11.on("pageerror", lambda e: fallo_rc.append("error JS: " + str(e)[:200]))
+            await p11.add_init_script("""(function(){window.__vis='visible';
+              Object.defineProperty(Document.prototype,'visibilityState',{get:function(){return window.__vis;},configurable:true});
+              window.__setVis=function(v){window.__vis=v;document.dispatchEvent(new Event('visibilitychange'));};
+              window.__toasts=[];new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('toast'))window.__toasts.push(n.textContent);});});}).observe(document,{childList:true,subtree:true});})();""")
+            await p11.clock.install()
+            try:
+                await p11.goto(url)
+                await p11.clock.run_for(2500)
+                await p11.evaluate("async()=>{" + SALTAR_BIENVENIDA + "}")
+                await p11.evaluate("()=>{if(typeof closeModal==='function')closeModal();arrancarSesion(-1,false);}")
+                await p11.clock.run_for(5 * 60 * 1000)
+                await p11.evaluate("()=>__setVis('hidden')")
+                await p11.clock.run_for(fuera_s * 1000)
+                await p11.reload()
+                await p11.clock.run_for(4000)
+                est = await p11.evaluate("()=>({run:studyTimer.running,seco:FOCUS.withered,t:window.__toasts})")
+                if not est["run"]:
+                    fallo_rc.append(f"{fuera_s} s fuera: tras recargar la sesión no sigue en marcha")
+                elif est["seco"] != debe:
+                    fallo_rc.append(f"{fuera_s} s fuera y recarga: el árbol " + ("se marchita (y solo estuvo fuera 3 s)" if est["seco"] else "sigue vivo tras 40 s fuera"))
+                elif debe and not any("marchit" in t for t in est["t"]):
+                    fallo_rc.append("40 s fuera y recarga: se marchita sin decir por qué (avisos: " + str(est["t"])[:120] + ")")
+            except Exception as e:  # noqa
+                fallo_rc.append(f"{fuera_s} s: no se pudo jugar: " + str(e)[:160])
+            await c11.close()
+        res["pruebas"]["recarga de la app con sesión en marcha: el árbol sigue vivo si estuvo fuera < 15 s, y si no se marchita diciendo por qué"] = True if not fallo_rc else "; ".join(fallo_rc)
+        # --- salir de la app porque la app te manda fuera no marchita el árbol (probador como usuario 31-12, historia 6, 🔴) ---
+        # Lucía estudia y, desde la barra «Compartir» (que solo existe con la sesión en marcha), pulsa «Compartir por
+        # WhatsApp»: escribir el mensaje al grupo le lleva 35 s. Javi abre la ficha de su biblioteca y toca «🌐 Web» para mirar
+        # el horario 40 s. Antes los dos volvían con «🥀 Tu árbol se ha marchitado: saliste N s de la app». La regla de 15 s
+        # sigue para salir por tu cuenta (20 s sin tocar nada → seco) y la espera tiene tope (más de 3 min → seco).
+        fallo_sa = []
+        casos_sa = (("whatsapp", 35, False), ("web", 40, False), ("nada", 20, True), ("whatsapp", 200, True))
+        for como, fuera_s, debe in casos_sa:
+            c14, p14 = await nueva_pagina()
+            p14.on("pageerror", lambda e: fallo_sa.append("error JS: " + str(e)[:200]))
+            p14.on("popup", lambda q: asyncio.ensure_future(q.close()))
+            await p14.add_init_script("""(function(){window.__vis='visible';
+              Object.defineProperty(Document.prototype,'visibilityState',{get:function(){return window.__vis;},configurable:true});
+              window.__setVis=function(v){window.__vis=v;document.dispatchEvent(new Event('visibilitychange'));};
+              window.open=function(){return null;};
+              window.__toasts=[];new MutationObserver(function(ms){ms.forEach(function(m){m.addedNodes.forEach(function(n){if(n.classList&&n.classList.contains('toast'))window.__toasts.push(n.textContent);});});}).observe(document,{childList:true,subtree:true});})();""")
+            await p14.clock.install()
+            try:
+                await p14.goto(url)
+                await p14.clock.run_for(2500)
+                await p14.evaluate("async()=>{" + SALTAR_BIENVENIDA + "}")
+                await p14.evaluate("()=>{if(typeof closeModal==='function')closeModal();arrancarSesion(0,false);}")
+                await p14.clock.run_for(12 * 60 * 1000)
+                if como == "whatsapp":
+                    await p14.evaluate("()=>{compartirEstado();}")
+                    await p14.clock.run_for(500)
+                    await p14.click("#shareWa")
+                elif como == "web":
+                    await p14.evaluate("()=>{closeModal();openBibDetailModal(0);}")
+                    await p14.clock.run_for(500)
+                    await p14.evaluate("()=>{var a=[...document.querySelectorAll('#modalRoot a[target=_blank]')].find(x=>/Web/.test(x.textContent));a.addEventListener('click',e=>e.preventDefault());a.click();}")
+                await p14.evaluate("()=>__setVis('hidden')")
+                await p14.clock.run_for(fuera_s * 1000)
+                await p14.evaluate("()=>__setVis('visible')")
+                await p14.clock.run_for(500)
+                est = await p14.evaluate("()=>({seco:FOCUS.withered,t:window.__toasts})")
+                if est["seco"] != debe:
+                    if est["seco"]:
+                        fallo_sa.append(f"{como}: la app te manda fuera y al volver a los {fuera_s} s el árbol está marchito (avisos: " + str([t for t in est['t'] if 'rbol' in t])[:120] + ")")
+                    else:
+                        fallo_sa.append(f"{como}: {fuera_s} s fuera y el árbol sigue vivo (la regla debe seguir valiendo)")
+            except Exception as e:  # noqa
+                fallo_sa.append(f"{como} {fuera_s} s: no se pudo jugar: " + str(e)[:160])
+            await c14.close()
+        res["pruebas"]["salir de la app porque la app te manda fuera (WhatsApp, web de la biblioteca) no marchita el árbol; salir por tu cuenta sí"] = True if not fallo_sa else "; ".join(fallo_sa)
+        # --- estudiar pasada la medianoche (probador como usuario 30-12, historia 5, 🔴) ---
+        # Lucía estudió ayer (30-12) y en Nochevieja empieza a las 23:30; a las 0:10 sigue estudiando. La sesión se guarda con
+        # la fecha en que empezó (31-12), así que con el cronómetro en marcha la racha debe ser 2 (no bajar a 🔥 1) y las
+        # misiones del 1-1 no pueden darse por cumplidas con lo de anoche (antes «Estudia 25 min hoy» salía ✅ con 0m/25m y al
+        # día siguiente sus 25 min de verdad no daban nada).
+        fallo_mn = []
+        import zoneinfo, datetime as _dt
+        c12, p12 = await nueva_pagina()
+        p12.on("pageerror", lambda e: fallo_mn.append("error JS: " + str(e)[:200]))
+        await p12.clock.install(time=_dt.datetime(2026, 12, 31, 23, 30, tzinfo=zoneinfo.ZoneInfo(ZONA_PRUEBAS)))
+        try:
+            await p12.goto(url)
+            await p12.clock.run_for(2500)
+            await p12.evaluate("async()=>{" + SALTAR_BIENVENIDA + "}")
+            await p12.evaluate("""()=>{var d=new Date();d.setDate(d.getDate()-1);d.setHours(17,0,0,0);
+              DATA.sessions.push({id:genId(),date:ymd(d),min:50,sec:3000,bib:NO_BIB,ts:d.getTime(),verif:false,prod:null,note:''});saveUserData();
+              if(typeof closeModal==='function')closeModal();arrancarSesion(-1,false);}""")
+            await p12.clock.run_for(40 * 60 * 1000)
+            e = await p12.evaluate("()=>{var M=misionesDeHoy();return {hoy:ymd(),racha:streakDays(),hechas:Object.keys(M.hechas||{}),min:statsHoy().min}}")
+            if e["hoy"] != "2027-01-01":
+                fallo_mn.append("el reloj no llegó al 1-1 (" + e["hoy"] + ")")
+            if e["racha"] != 2:
+                fallo_mn.append(f"a las 0:10 estudiando desde las 23:30 la racha es {e['racha']} (debe seguir en 2)")
+            if e["hechas"]:
+                fallo_mn.append("las misiones del 1-1 se cumplen con lo estudiado el 31-12: " + ",".join(e["hechas"]))
+            await p12.evaluate("()=>stopStudy(true)")
+            e2 = await p12.evaluate("()=>({racha:streakDays(),fecha:DATA.sessions[DATA.sessions.length-1].date})")
+            if e2["fecha"] != "2026-12-31" or e2["racha"] != 2:
+                fallo_mn.append("al terminar: " + json.dumps(e2))
+        except Exception as e:  # noqa
+            fallo_mn.append("no se pudo jugar: " + str(e)[:160])
+        await c12.close()
+        res["pruebas"]["estudiar pasada la medianoche: la racha no baja y las misiones del día nuevo no se cumplen con lo de anoche"] = True if not fallo_mn else "; ".join(fallo_mn)
+        # --- sesión estudiada sin conexión: llega a los amigos al volver la red (probador como usuario 26-12, historia 9, 🔴) ---
+        # Lucía (con cuenta y «Compartir tu actividad») estudia 30 min en el sótano de la biblioteca sin cobertura: la subida a
+        # shared_sessions falla. Cuando vuelve la conexión (evento «online»), la sesión debe subirse sola; antes se perdía y su
+        # amigo no la veía nunca.
+        fallo_off = []
+        c11, p11 = await nueva_pagina()
+        p11.on("pageerror", lambda e: fallo_off.append("error JS: " + str(e)[:200]))
+        await p11.add_init_script("""(function(){
+          try{localStorage.setItem('sb-jmqqfugqoeqihjgjcbhu-auth-token','{"user":{"id":"yo"}}');}catch(e){}
+          window.__offline=false;window.__subidas=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:new Date().toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;this.v=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(v){this.w=true;this.v=v;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this;
+            if(window.__offline)return Promise.resolve({data:null,error:{message:'TypeError: Failed to fetch'}}).then(a,b);
+            if(me.w&&me.t==='shared_sessions'&&me.v)window.__subidas.push(me.v);
+            var rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p11.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p11.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            await p11.evaluate("""()=>{if(typeof closeModal==='function')closeModal();DATA.sharePresence=true;saveUserData();window.__offline=true;
+              startStudyAt(-1);studyTimer.start-=30*60*1000;stopStudy(true);}""")
+            await p11.wait_for_timeout(500)
+            if await p11.evaluate("window.__subidas.length"):
+                fallo_off.append("la subida debería haber fallado sin conexión (prueba mal montada)")
+            await p11.evaluate("()=>{window.__offline=false;window.dispatchEvent(new Event('online'));}")
+            try:
+                await p11.wait_for_function("window.__subidas.some(v=>v&&v.minutes===30)", timeout=4000)
+            except Exception:
+                fallo_off.append("la sesión de 30 min estudiada sin conexión no se sube al volver la red: su amigo no la verá nunca")
+        except Exception as e:  # noqa
+            fallo_off.append("no se pudo jugar: " + str(e)[:160])
+        await c11.close()
+        res["pruebas"]["sesión estudiada sin conexión: se comparte sola con los amigos al volver la red"] = True if not fallo_off else "; ".join(fallo_off)
+        # --- examen compartido sin conexión: llega a los amigos al volver la red (probador 31-12, historia 9) ---
+        # Lucía, con cuenta, apunta «Anatomía II» en el sótano: (a) con la app abierta antes con red (la subida falla) y
+        # (b) abierta ya sin red (Supabase sin cargar: la casilla «Compartir con mis amigos» tiene que salir igual).
+        # Al volver la red los dos exámenes tienen que subirse solos a shared_events.
+        fallo_ex = []
+        c12, p12 = await nueva_pagina()
+        p12.on("pageerror", lambda e: fallo_ex.append("error JS: " + str(e)[:200]))
+        await p12.add_init_script("""(function(){
+          try{localStorage.setItem('sb-jmqqfugqoeqihjgjcbhu-auth-token','{"user":{"id":"yo"}}');}catch(e){}
+          window.__offline=false;window.__evs=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'},{id:'javi',name:'Javi',friend_code:'BBBB2222'}],
+            friendships:[{id:'f1',requester_id:'javi',addressee_id:'yo',status:'accepted',created_at:new Date().toISOString()}]};
+          function ok(r,f){var o=f[0],c=f[1],v=f[2];
+            if(o==='eq')return String(r[c])===String(v); if(o==='in')return v.map(String).indexOf(String(r[c]))>=0;
+            if(o==='or')return c.split(',').some(function(p){var x=p.split('.');return String(r[x[0]])===x.slice(2).join('.');});
+            return true;}
+          function Q(t){this.t=t;this.f=[];this.w=false;this.s=null;this.v=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(v){this.w=true;this.v=v;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit'].forEach(function(m){Q.prototype[m]=function(c,v){if(m==='eq'||m==='in')this.f.push([m,c,v]);return this;};});
+          Q.prototype.or=function(s){this.f.push(['or',s]);return this;};
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this;
+            if(window.__offline)return Promise.resolve({data:null,error:{message:'TypeError: Failed to fetch'}}).then(a,b);
+            if(me.w&&me.t==='shared_events'&&me.v)window.__evs.push(me.v);
+            var rows=me.w?[]:(T[me.t]||[]).filter(function(r){return me.f.every(function(f){return ok(r,f);});});
+            return Promise.resolve({data:me.s?(rows[0]||null):(me.w?null:rows),error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(){return Promise.resolve({data:[],error:null});},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p12.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p12.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.friends&&SOCIAL.friends.length===1", timeout=15000)
+            await p12.wait_for_timeout(1200)  # la bienvenida sale a los 400 ms y taparía la ventana del día
+            await p12.evaluate("()=>{DATA.onboarded=true;saveUserData();if(typeof closeModal==='function')closeModal();window.__offline=true;}")
+            await p12.wait_for_timeout(300)
+            async def apunta(fecha, titulo):
+                await p12.evaluate(f"()=>openDayModal('{fecha}')")
+                await p12.wait_for_timeout(200)
+                vis = await p12.evaluate("()=>getComputedStyle(document.getElementById('evShareWrap')).display!=='none'&&document.getElementById('evShareExam').checked")
+                await p12.fill("#evTitle", titulo); await p12.click("#evAdd"); await p12.wait_for_timeout(400)
+                return vis
+            await apunta("2099-01-11", "Anatomía II")
+            # (b) la app abierta ya sin red: Supabase no ha cargado y no hay usuario
+            await p12.evaluate("()=>{window.__sbGuardado=SOCIAL.user;SOCIAL.user=null;}")
+            if not await apunta("2099-01-20", "Bioquímica"):
+                fallo_ex.append("abierta sin red y con cuenta, la casilla «Compartir con mis amigos» no sale al apuntar un examen")
+            await p12.evaluate("()=>{SOCIAL.user=window.__sbGuardado;}")
+            if await p12.evaluate("window.__evs.length"):
+                fallo_ex.append("la subida debería haber fallado sin conexión (prueba mal montada)")
+            await p12.evaluate("()=>{window.__offline=false;window.dispatchEvent(new Event('online'));}")
+            for t_ in ("Anatomía II", "Bioquímica"):
+                try:
+                    await p12.wait_for_function(f"window.__evs.some(v=>v&&v.title==={json.dumps(t_)})", timeout=4000)
+                except Exception:
+                    fallo_ex.append(f"el examen «{t_}» apuntado y compartido sin conexión no se sube al volver la red: su amigo no lo verá nunca")
+        except Exception as e:  # noqa
+            fallo_ex.append("no se pudo jugar: " + str(e)[:160])
+        await c12.close()
+        res["pruebas"]["examen compartido sin conexión: llega solo a los amigos al volver la red (y la casilla sale aunque Supabase no haya cargado)"] = True if not fallo_ex else "; ".join(fallo_ex)
+        # --- la sala de estudio en grupo sobrevive a cerrar y abrir la app (probador 2-1-2027, historia 1, 🔴) ---
+        # Lucía crea la sala «Repaso Anatomía», Javi entra con el código y los dos estudian. Lucía cierra y vuelve a abrir la
+        # app (en el móvil pasa solo): tiene que seguir en la sala y su presencia seguir llevando el código, o desaparece de
+        # la sala de Javi sin que ninguno de los dos lo sepa y tiene que volver a pedir el código.
+        fallo_sala = []
+        c13, p13 = await nueva_pagina()
+        p13.on("pageerror", lambda e: fallo_sala.append("error JS: " + str(e)[:200]))
+        await p13.add_init_script("""(function(){
+          try{localStorage.setItem('sb-jmqqfugqoeqihjgjcbhu-auth-token','{"user":{"id":"yo"}}');}catch(e){}
+          window.__pres=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'}],friendships:[]};
+          function Q(t){this.t=t;this.w=null;this.v=null;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(v){this.w=m;this.v=v;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit','or','ilike'].forEach(function(m){Q.prototype[m]=function(){return this;};});
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,d;
+            if(me.w&&me.t==='presence')window.__pres.push(me.v);
+            if(me.w==='insert'&&me.t==='study_rooms')d={code:'ABC123',name:me.v.name};
+            else if(me.t==='profiles'&&!me.w)d=me.s?T.profiles[0]:T.profiles;
+            else d=me.s?null:(me.w?null:(T[me.t]||[]));
+            return Promise.resolve({data:d,error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(fn,a){return Promise.resolve({data:fn==='join_study_room'?[{code:'ABC123',name:'Repaso Anatomía'}]:[],error:null});},
+            channel:function(){var c={on:function(){return c;},subscribe:function(){return c;},unsubscribe:function(){}};return c;},removeChannel:function(){},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p13.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p13.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.profile", timeout=15000)
+            await p13.wait_for_timeout(1200)
+            await p13.evaluate("()=>{DATA.onboarded=true;saveUserData();if(typeof closeModal==='function')closeModal();}")
+            await p13.evaluate("()=>createStudyRoom('Repaso Anatomía')")
+            await p13.wait_for_function("SOCIAL.room&&SOCIAL.room.code==='ABC123'", timeout=5000)
+            await p13.reload()
+            await p13.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.profile", timeout=15000)
+            await p13.wait_for_timeout(1500)
+            if not await p13.evaluate("!!(SOCIAL.room&&SOCIAL.room.code==='ABC123')"):
+                fallo_sala.append("al cerrar y volver a abrir la app, Lucía ya no está en su sala «Repaso Anatomía» (tiene que volver a pedir el código)")
+            await p13.evaluate("()=>{window.__pres=[];return socialHeartbeat();}")
+            ult = await p13.evaluate("window.__pres.length?window.__pres[window.__pres.length-1]:null")
+            if not ult or ult.get("room_code") != "ABC123":
+                fallo_sala.append("tras volver a abrir la app su presencia se sube sin el código de la sala (room_code " + repr(ult and ult.get("room_code")) + "): desaparece de la sala de sus amigos")
+        except Exception as e:  # noqa
+            fallo_sala.append("no se pudo jugar: " + str(e)[:160])
+        await c13.close()
+        res["pruebas"]["la sala de estudio en grupo sigue al cerrar y volver a abrir la app (y la presencia lleva su código)"] = True if not fallo_sala else "; ".join(fallo_sala)
         # --- la ficha abierta por enlace no queda bajo la cabecera fija (Objetivo 8, visto en captura) ---
         # A 390×844, claro y oscuro: con /#bib=104-x&o=c la ficha entera y su × (≥ 44×44) quedan por debajo del borde
         # inferior de .topbar y dentro de la pantalla; y abrir otra chincheta después (toque normal) también.

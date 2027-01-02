@@ -1,0 +1,5 @@
+{
+  "_leeme": "Patrocinios de bibliomapa.es (lo lee scripts/generar_paginas_seo.js). Solo Marcos añade entradas, y solo con un acuerdo firmado. Cada entrada sale como «Destacado · Patrocinado» (enlace rel=sponsored) en las páginas cuya ruta empieza por una de sus 'rutas', entre 'desde' y 'hasta' (AAAA-MM-DD). Nunca en el mapa ni en el modo estudio. 'contacto' es el correo que se publica en /anunciate/: mientras esté vacío, esa página no se genera.",
+  "contacto": "",
+  "patrocinios": []
+}

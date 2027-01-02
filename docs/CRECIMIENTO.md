@@ -70,6 +70,15 @@ sin confirmar aquí) y revisar `condiciones.html` y `privacidad.html` (Marcos de
 búsqueda en las 4 semanas de pico de exámenes sobre consultas con intención clara («biblioteca abierta 24 horas
 <ciudad>») → diseño y contenido de temporada → patrocinio pequeño de asociaciones de estudiantes (enlace + difusión).
 
+**Preparado (22-12-2026, sesión con Marcos), apagado hasta que Marcos lo encienda:**
+- Peldaño 2 («Destacado»): `scripts/patrocinios.json`. Cada patrocinio (nombre, url, texto, rutas, desde, hasta) sale como
+  «Destacado · Patrocinado» con enlace `rel="sponsored"` en las páginas cuya ruta empieza por sus `rutas`, entre las dos fechas.
+  Nunca en el mapa ni en el modo estudio. Vacío = no sale nada.
+- `/anunciate/`: se genera solo cuando `contacto` (el correo que se publica) no está vacío. Audiencia con cifras reales de
+  `docs/trafico/historico.json` (Vercel) y del último `docs/seo/*.md` (Search Console), con fecha y fuente; precio «a consultar».
+- Cifras a 22-12-2026: 649 visitantes y 1.916 páginas vistas en 30 días; 69.600 impresiones y 365 clics en Google en 28 días.
+  Con ese volumen, AdSense (peldaño 3) daría del orden de unos pocos euros al mes (sin confirmar: depende del RPM real), así que no compensa aún.
+
 ## 7. Qué mide el éxito (informe semanal `docs/seo/`)
 Páginas indexadas · impresiones y clics de Google · consultas en el top 10 · visitas desde IAs · visitas/semana
 (Vercel) · enlaces nuevos · ingresos. Metas a fijar por Marcos tras el primer mes de datos.
