@@ -522,6 +522,7 @@ async function socialInitAfterLogin(){
     if(!user){socialRenderPanel();return;}
     var users=Brain.getUsers(), name=(users[CURRENT]&&users[CURRENT].name)||(user.user_metadata&&user.user_metadata.name)||user.email.split("@")[0];
     await socialEnsureProfile(user,name,user.email);
+    recuperarSala();
     socialReenviarPendientes();
     await socialLoadBlocks();
     await socialRefreshAll();
@@ -839,7 +840,15 @@ async function socialLoadPresence(){
 }
 /* ===== SESIONES DE ESTUDIO EN GRUPO =====
    Crear, unirse, salir y pintar la sala activa van en app-extra.js (solo hacen falta al pulsar
-   «Crear sala» o «Unirse»; SOCIAL.room no se guarda entre visitas). Aquí queda el formulario. */
+   «Crear sala» o «Unirse»). Aquí queda el formulario y la sala guardada en el dispositivo (12 h): al cerrar y
+   volver a abrir la app seguías estudiando pero salías de la sala sin enterarte (probador 2-1-2027, historia 1). */
+var SALA_KEY="bm_sala",SALA_MAX_MS=12*60*60*1000;
+function guardarSala(){try{if(SOCIAL.room&&SOCIAL.user)localStorage.setItem(SALA_KEY,JSON.stringify({code:SOCIAL.room.code,name:SOCIAL.room.name,u:SOCIAL.user.id,t:Date.now()}));else localStorage.removeItem(SALA_KEY);}catch(e){}}
+function recuperarSala(){
+  if(SOCIAL.room||!SOCIAL.user)return;
+  try{var g=JSON.parse(localStorage.getItem(SALA_KEY)||"null");
+    if(g&&g.code&&g.u===SOCIAL.user.id&&Date.now()-g.t<SALA_MAX_MS)SOCIAL.room={code:g.code,name:g.name};}catch(e){}
+}
 function renderStudyRoom(){
   var card=$("roomCard"); if(!card)return;
   var sb=socialClient();

@@ -2,7 +2,8 @@
 
 Sirve el repo por HTTP y, en POST /__sb, una base en memoria con las reglas RLS de supabase/supabase_social.sql
 (amistad aceptada para ver sesiones, kudos, reacciones, comentarios, exámenes y presencia; reacciones y comentarios
-solo en sesiones de un amigo; únicos con error 23505). SHIM_JS es el «supabase-js» que se sirve en lugar del de la
+solo en sesiones de un amigo; únicos con error 23505; desde el 2-1-2027 también las salas de estudio: study_rooms
+la ve su dueño o quien está dentro, join_study_room por código exacto y la presencia la ven los de la misma sala). SHIM_JS es el «supabase-js» que se sirve en lugar del de la
 CDN: cada navegador (Lucía, Javi…) habla con la misma base. Las fechas created_at las pone el reloj del navegador
 (campo `now`), para que «hace 1 min» cuadre con el reloj simulado de Playwright.
 
@@ -30,6 +31,7 @@ UNIQUE = {
     "shared_events": [("owner_id", "local_id")], "prayers": [("event_local_id", "prayed_by_id")],
     "shared_sessions": [("owner_id", "local_id")], "kudos": [("session_local_id", "giver_id")],
     "session_reactions": [("session_local_id", "session_owner_id", "user_id", "emoji")], "user_blocks": [("blocker_id", "blocked_id")],
+    "study_rooms": [("code",)],
 }
 OWN = {  # columna que debe ser auth.uid() para insertar/actualizar/borrar
     "profiles": "id", "presence": "user_id", "shared_events": "owner_id", "prayers": "prayed_by_id", "shared_sessions": "owner_id",
@@ -43,13 +45,19 @@ def amigos(a, b):
     return any(f["status"] == "accepted" and {f["requester_id"], f["addressee_id"]} == {a, b} for f in DB.get("friendships", []))
 
 
+def mi_sala(u):  # public.my_room_code()
+    return next((p.get("room_code") for p in DB.get("presence", []) if p.get("user_id") == u), None)
+
+
 def puede_ver(t, r, u):
+    if t == "study_rooms":  # "study_rooms select own or member"
+        return u == r.get("owner_id") or (r.get("code") is not None and r.get("code") == mi_sala(u))
     if t in ("profiles", "book_posts", "occupancy_reports"):
         return True
     if t == "friendships":
         return u in (r.get("requester_id"), r.get("addressee_id"))
-    if t == "presence":
-        return u == r.get("user_id") or amigos(u, r.get("user_id"))
+    if t == "presence":  # "presence select own friends room"
+        return u == r.get("user_id") or amigos(u, r.get("user_id")) or (r.get("room_code") is not None and r.get("room_code") == mi_sala(u))
     if t in ("shared_events", "shared_sessions"):
         return u == r.get("owner_id") or amigos(u, r.get("owner_id"))
     if t == "prayers":
@@ -124,6 +132,7 @@ def nuevo(t, row, u, now):
     if t == "profiles": row.setdefault("friend_code", "".join(random.choice(string.ascii_uppercase + string.digits) for _ in range(8)))
     if t == "friendships": row.setdefault("status", "pending")
     if t == "session_reactions": row.setdefault("user_id", u)
+    if t == "study_rooms": row.setdefault("code", uuid.uuid4().hex[:6].upper())
     return row
 
 
@@ -149,6 +158,10 @@ def ejecutar(q):
                 if p.get("event_owner_id") in owners:
                     k = (p["event_owner_id"], p["event_local_id"]); cuenta[k] = cuenta.get(k, 0) + 1
             return {"data": [{"event_owner_id": k[0], "event_local_id": k[1], "n": n, "count": n} for k, n in cuenta.items()], "error": None}
+        if fn == "join_study_room":  # security definer: devuelve la sala a quien sepa el código exacto
+            if not u: return err("42501", "sin sesión")
+            c = str(a.get("p_code") or "").strip().upper()
+            return {"data": [{"code": r["code"], "name": r.get("name")} for r in DB.get("study_rooms", []) if r.get("code") == c][:1], "error": None}
         return {"data": [], "error": None}
     if not u and op != "select":
         RECHAZOS.append((t, op, "sin sesión")); return err("42501", "sin sesión")

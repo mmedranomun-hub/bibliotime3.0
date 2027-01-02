@@ -3166,6 +3166,55 @@ async def main():
             fallo_ex.append("no se pudo jugar: " + str(e)[:160])
         await c12.close()
         res["pruebas"]["examen compartido sin conexión: llega solo a los amigos al volver la red (y la casilla sale aunque Supabase no haya cargado)"] = True if not fallo_ex else "; ".join(fallo_ex)
+        # --- la sala de estudio en grupo sobrevive a cerrar y abrir la app (probador 2-1-2027, historia 1, 🔴) ---
+        # Lucía crea la sala «Repaso Anatomía», Javi entra con el código y los dos estudian. Lucía cierra y vuelve a abrir la
+        # app (en el móvil pasa solo): tiene que seguir en la sala y su presencia seguir llevando el código, o desaparece de
+        # la sala de Javi sin que ninguno de los dos lo sepa y tiene que volver a pedir el código.
+        fallo_sala = []
+        c13, p13 = await nueva_pagina()
+        p13.on("pageerror", lambda e: fallo_sala.append("error JS: " + str(e)[:200]))
+        await p13.add_init_script("""(function(){
+          try{localStorage.setItem('sb-jmqqfugqoeqihjgjcbhu-auth-token','{"user":{"id":"yo"}}');}catch(e){}
+          window.__pres=[];
+          var T={profiles:[{id:'yo',name:'Lucía',friend_code:'AAAA1111'}],friendships:[]};
+          function Q(t){this.t=t;this.w=null;this.v=null;this.s=null;}
+          Q.prototype.select=function(){return this;};
+          ['insert','upsert','update','delete'].forEach(function(m){Q.prototype[m]=function(v){this.w=m;this.v=v;return this;};});
+          ['eq','in','gte','gt','lt','lte','neq','is','not','match','order','limit','or','ilike'].forEach(function(m){Q.prototype[m]=function(){return this;};});
+          Q.prototype.maybeSingle=Q.prototype.single=function(){this.s=1;return this;};
+          Q.prototype.then=function(a,b){var me=this,d;
+            if(me.w&&me.t==='presence')window.__pres.push(me.v);
+            if(me.w==='insert'&&me.t==='study_rooms')d={code:'ABC123',name:me.v.name};
+            else if(me.t==='profiles'&&!me.w)d=me.s?T.profiles[0]:T.profiles;
+            else d=me.s?null:(me.w?null:(T[me.t]||[]));
+            return Promise.resolve({data:d,error:null}).then(a,b);};
+          var U={id:'yo',email:'lucia@ejemplo.com',user_metadata:{name:'Lucía'}};
+          window.supabase={createClient:function(){return {from:function(t){return new Q(t);},
+            rpc:function(fn,a){return Promise.resolve({data:fn==='join_study_room'?[{code:'ABC123',name:'Repaso Anatomía'}]:[],error:null});},
+            channel:function(){var c={on:function(){return c;},subscribe:function(){return c;},unsubscribe:function(){}};return c;},removeChannel:function(){},
+            auth:{getSession:function(){return Promise.resolve({data:{session:{user:U}},error:null});},
+              signOut:function(){return Promise.resolve({error:null});}}};}};
+        })();""")
+        try:
+            await p13.goto(f"http://127.0.0.1:{PUERTO}/index.html")
+            await p13.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.profile", timeout=15000)
+            await p13.wait_for_timeout(1200)
+            await p13.evaluate("()=>{DATA.onboarded=true;saveUserData();if(typeof closeModal==='function')closeModal();}")
+            await p13.evaluate("()=>createStudyRoom('Repaso Anatomía')")
+            await p13.wait_for_function("SOCIAL.room&&SOCIAL.room.code==='ABC123'", timeout=5000)
+            await p13.reload()
+            await p13.wait_for_function("typeof SOCIAL!=='undefined'&&SOCIAL.user&&SOCIAL.profile", timeout=15000)
+            await p13.wait_for_timeout(1500)
+            if not await p13.evaluate("!!(SOCIAL.room&&SOCIAL.room.code==='ABC123')"):
+                fallo_sala.append("al cerrar y volver a abrir la app, Lucía ya no está en su sala «Repaso Anatomía» (tiene que volver a pedir el código)")
+            await p13.evaluate("()=>{window.__pres=[];return socialHeartbeat();}")
+            ult = await p13.evaluate("window.__pres.length?window.__pres[window.__pres.length-1]:null")
+            if not ult or ult.get("room_code") != "ABC123":
+                fallo_sala.append("tras volver a abrir la app su presencia se sube sin el código de la sala (room_code " + repr(ult and ult.get("room_code")) + "): desaparece de la sala de sus amigos")
+        except Exception as e:  # noqa
+            fallo_sala.append("no se pudo jugar: " + str(e)[:160])
+        await c13.close()
+        res["pruebas"]["la sala de estudio en grupo sigue al cerrar y volver a abrir la app (y la presencia lleva su código)"] = True if not fallo_sala else "; ".join(fallo_sala)
         # --- la ficha abierta por enlace no queda bajo la cabecera fija (Objetivo 8, visto en captura) ---
         # A 390×844, claro y oscuro: con /#bib=104-x&o=c la ficha entera y su × (≥ 44×44) quedan por debajo del borde
         # inferior de .topbar y dentro de la pantalla; y abrir otra chincheta después (toque normal) también.

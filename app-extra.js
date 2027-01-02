@@ -582,7 +582,7 @@ async function createStudyRoom(name){
   var ins=await sb.from("study_rooms").insert({owner_id:SOCIAL.user.id,name:(name||"").trim()||"Sala de estudio"}).select("*").single();
   if(ins.error){showToast("No se pudo crear la sala: "+ins.error.message);return;}
   SOCIAL.room={code:ins.data.code,name:ins.data.name};
-  if(DATA&&!DATA.badges.first_room){DATA.badges.first_room=new Date().toISOString();saveUserData();}
+  guardarSala();if(DATA&&!DATA.badges.first_room){DATA.badges.first_room=new Date().toISOString();saveUserData();}
   await socialHeartbeat();
   await loadRoomMembers();
   renderStudyRoom();
@@ -597,14 +597,14 @@ async function joinStudyRoom(code){
   else{r={data:(r.data&&r.data[0])||null};}
   if(r.error||!r.data){showToast("No encuentro esa sala");return;}
   SOCIAL.room={code:r.data.code,name:r.data.name};
-  if(DATA&&!DATA.badges.first_room){DATA.badges.first_room=new Date().toISOString();saveUserData();}
+  guardarSala();if(DATA&&!DATA.badges.first_room){DATA.badges.first_room=new Date().toISOString();saveUserData();}
   await socialHeartbeat();
   await loadRoomMembers();
   renderStudyRoom();
   showToast("Te uniste a "+r.data.name);
 }
 async function leaveStudyRoom(){
-  SOCIAL.room=null;SOCIAL.roomMembers=[];
+  SOCIAL.room=null;SOCIAL.roomMembers=[];guardarSala();
   await socialHeartbeat();
   renderStudyRoom();
   showToast("Has salido de la sala");
@@ -1606,7 +1606,7 @@ async function logout(){
   // limpia lo social de la cuenta anterior antes de seguir como invitado
   if(window.__map)SOCIAL.friendMarkers.forEach(function(m){try{window.__map.removeLayer(m);}catch(e){}});
   SOCIAL.user=null;SOCIAL.profile=null;SOCIAL.friends=[];SOCIAL.requests=[];SOCIAL.sent=[];SOCIAL.events=[];SOCIAL.presence=[];SOCIAL.friendMarkers=[];SOCIAL.timer=null;
-  SOCIAL.friendSessions=[];SOCIAL.leaderboard=[];SOCIAL.room=null;SOCIAL.roomMembers=[];
+  SOCIAL.friendSessions=[];SOCIAL.leaderboard=[];SOCIAL.room=null;SOCIAL.roomMembers=[];try{localStorage.removeItem(SALA_KEY);}catch(e){}
   SOCIAL.blocked={};SOCIAL.eventsAll=[];SOCIAL.presenceAll=[];
   Brain.clearSession();
   CURRENT=null;DATA=null;
